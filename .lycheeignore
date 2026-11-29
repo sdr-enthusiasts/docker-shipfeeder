@@ -9,6 +9,9 @@
 ^http://feed\.airframes\.io:5599
 ^https://pliw\.co\.uk/ais
 ^https://www\.gnu\.org/licenses/
+^http://aprs\.fi/jsonais/post/
+^https://api\.mastchain\.io/api/upload
+^https://ingest\.pelyr\.com/v1/aiscatcher
 
 # Marine Receiver Network registration page: refuses connections as of
 # 2026-11-15. Kept in the README; re-check and remove this entry later.
