@@ -91,11 +91,11 @@ sdr_parser="$(sed -n '/^# Build the primary SDR receiver/,/^if \[\[ -n "${AISCAT
 generate_sdr() (
     set +eu
     eval "$json_helpers"
-    # shellcheck disable=SC2317
+    # shellcheck disable=SC2317,SC2329
     chk_enabled() { return 1; }
-    # shellcheck disable=SC2317
+    # shellcheck disable=SC2317,SC2329
     chk_disabled() { return 1; }
-    # shellcheck disable=SC2317
+    # shellcheck disable=SC2317,SC2329
     jbool_enabled() { printf false; }
     receiver_entries=()
     RTLSDR_DEVICE_SERIAL="$1"

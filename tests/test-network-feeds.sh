@@ -68,7 +68,7 @@ generate_mqtt() (
     AISCATCHER_MQTT_URL='mqtt://example.com'
     AISCATCHER_MQTT_QOS="$1"
     AISCATCHER_MQTT_MSGFORMAT='' AISCATCHER_MQTT_CLIENT_ID='' AISCATCHER_MQTT_TOPIC=''
-    # shellcheck disable=SC2317
+    # shellcheck disable=SC2317,SC2329
     add_mqtt_feed() { printf '{%s}\n' "$2"; }
     eval "$mqtt_parser"
 )
