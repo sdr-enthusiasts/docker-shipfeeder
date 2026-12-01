@@ -569,7 +569,11 @@ if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then
 fi
 
 if [[ -n "$AISSEASTATS_FEEDER_KEY" ]]; then
-    add_http_feed "http://trenton:8095/ingest.php" "\"interval\":15,\"gzip\":true,\"userpwd\":$(jstr "aisseastats:${AISSEASTATS_FEEDER_KEY}"),\"id\":$(jstr "$STATION_NAME")" "AISSeaStats" "http://trenton:8095/"
+    aisseastats_url="${AISSEASTATS_URL:-http://ais-app-1}"
+    if [[ "$aisseastats_url" != */ingest.php ]]; then
+        aisseastats_url="${aisseastats_url%/}/ingest.php"
+    fi
+    add_http_feed "$aisseastats_url" "\"interval\":15,\"gzip\":true,\"response\":false,\"userpwd\":$(jstr "aisseastats:${AISSEASTATS_FEEDER_KEY}"),\"id\":$(jstr "$STATION_NAME")" "AISSeaStats" "https://github.com/Crchlnn/AISSeaStats/"
 fi
 
 # aprs.fi:
