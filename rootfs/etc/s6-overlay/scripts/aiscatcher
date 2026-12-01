@@ -569,7 +569,7 @@ if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then
 fi
 
 if [[ -n "$AISSEASTATS_FEEDER_KEY" ]]; then
-    aisseastats_url="${AISSEASTATS_URL:-http://ais-app-1}"
+    aisseastats_url="${AISSEASTATS_URL:-http://ais-app-1:8080}"
     if [[ "$aisseastats_url" != */ingest.php ]]; then
         aisseastats_url="${aisseastats_url%/}/ingest.php"
     fi
