@@ -102,6 +102,8 @@ services:
       - SITESHOW=on
       - PROMETHEUS_ENABLE=on
       - REALTIME=on
+      - AISCATCHER_API=on
+      - AISCATCHER_MCP=off
 #     ais-catcher receiver-related parameters
       - RTLSDR_DEVICE_SERIAL=${RTLSDR_DEVICE_SERIAL}
       - RTLSDR_DEVICE_DESCRIPTION=${RTLSDR_DEVICE_DESCRIPTION}
@@ -278,6 +280,8 @@ Note: internally, `docker-shipfeeder` translates most of the environment variabl
 | `REFRESHRATE` | Refresh rate of the vessel data on the web page, in msec. Larger numbers reduce web page traffic, which can become an issue if there are a large number of vessels | `2500` (msec) |
 | `DISABLE_GEOJSON` | If set to `true`, no GeoJSON info will be available at <http://my_aiscatcher/geojson>. This is normally enabled if the parameter is omitted. | Empty (GeoJSON is default enabled) |
 | `ADSB_CONNECTOR` | Connect to a `beast` or `raw1090` ADS-B data stream to show aircraft on your AIS map. Format: `ADSB_CONNECTOR=<format>,<hostname>,<port>[,<description>]`, for example `beast,readsb,30005,Roof ADSB`. The optional description cannot contain a comma and defaults to `ADSB Input` when omitted or empty. | Empty |
+| `AISCATCHER_API` | If set to `false`/`off`/`0`/`no`, the API functionality of AISCatcher will be disabled. Otherwise it will be enabled. | `true` |
+| `AISCATCHER_MCP` | If set to `true`/`on`/`0`/`yes`, AISCatcher will make an MCP server available for your AI instance to connect to. | `false` |
 
 ## Connecting a GPS
 

@@ -36,6 +36,8 @@ services:
       - SITESHOW=on
       - PROMETHEUS_ENABLE=on
       - REALTIME=on
+      - AISCATCHER_API=on
+      - AISCATCHER_MCP=off
 #     ais-catcher receiver related parameters
       - RTLSDR_DEVICE_SERIAL=${RTLSDR_DEVICE_SERIAL}
       - RTLSDR_DEVICE_DESCRIPTION=${RTLSDR_DEVICE_DESCRIPTION}
