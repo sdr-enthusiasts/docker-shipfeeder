@@ -919,7 +919,7 @@ if [[ -n "$ADSB_CONNECTOR" ]]; then
 fi
 
 # Assemble the final JSON configuration document:
-config_json="{\"config\":\"aiscatcher\",\"version\":1"
+config_json="{\"config\":\"aiscatcher\",\"version\":1,\"meta\":\"DTM\""
 [[ -n "$sharing_json" ]] && config_json+=",${sharing_json}"
 screen_fields="$output_filter_fields"
 [[ -n "$root_screen" ]] && screen_fields+=",\"msgformat\":$(jstr "$root_screen")"
