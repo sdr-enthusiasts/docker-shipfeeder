@@ -355,7 +355,7 @@ if [[ -z "$STATION_LINK" ]] && [[ -n "$SX_SERIAL_NUMBER" ]]; then STATION_LINK="
 
 # set the web site (viewer) parameters:
 if ! chk_enabled "${DISABLE_WEBSITE}"; then
-    server_fields=("\"port\":80" "\"bind\":\"0.0.0.0\"" "\"file\":\"/data/aiscatcher.bin\"")
+    server_fields=("\"port\":80" "\"bind\":\"0.0.0.0\"" "\"public\":true" "\"file\":\"/data/aiscatcher.bin\"")
     server_fields+=("$output_filter_fields")
     if ! "$filter_configured" && chk_enabled "${AISCATCHER_FILTER_UNIQUE:-true}"; then
         server_fields+=("\"filter\":true")
@@ -377,7 +377,7 @@ if ! chk_enabled "${DISABLE_WEBSITE}"; then
     if ! chk_enabled "${DISABLE_SHOWLASTMSG}"; then server_fields+=("\"message\":true"); fi
     if chk_enabled "${REALTIME}"; then server_fields+=("\"realtime\":true"); fi
     if ! chk_disabled "${AISCATCHER_API}"; then server_fields+=("\"api\":true"); fi
-    if chk_enabled "${AISCATCHER_MCP}"; then server_fields+=("\"mcp\":true" "\"system\":true"); fi
+    if chk_enabled "${AISCATCHER_MCP}"; then server_fields+=("\"mcp\":true"); fi
     server_json=$(IFS=,; printf '%s' "${server_fields[*]}")
 fi
 
