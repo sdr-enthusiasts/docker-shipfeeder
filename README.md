@@ -2,23 +2,11 @@
 
 [![Discord](https://img.shields.io/discord/734090820684349521)](https://discord.gg/sTf9uYF)
 
-## What's New
-
-So you came here expecting `docker-shipxplorer`? As of March 15, 2024 (*the Ides of March*!), the `docker-shipxplorer` repo has been renamed to `docker-shipfeeder`. The container can do so much more than just feeding ShipXplorer, and the new name covers the scope of what we're doing much better!
-
-We're still enthusiastic feeders of AIS data to AirNav's ShipXplorer, and the amount of support that company has provided to the community is much appreciated. No changes there!
-
-The newly updated container now also allows you to much easier configure feeding the other aggregators, see the [Feeding AIS Aggregator Services](#feeding-ais-aggregator-services) section!
-
-In adding all these improvements, we didn't forget our current users: the container is fully backwards compatible with the settings and environment variables you are already using. So no change is needed, unless you want to. We're also automatically producing two container images in parallel - they are exactly the same except for their names: `ghcr.io/sdr-enthusiasts/docker-shipfeeder` (new!) and `ghcr.io/sdr-enthusiasts/shipxplorer` (legacy).
-
-If you need help, feel free to chat with us at the Discord server that is linked elsewhere in this Readme.
-
 ## Table of Contents
 
 - [sdr-enthusiasts/docker-shipfeeder](#sdr-enthusiastsdocker-shipfeeder)
-  - [What's New](#whats-new)
   - [Table of Contents](#table-of-contents)
+  - [Adding new aggregators to Shipfeeder](#adding-new-aggregators-to-shipfeeder)
   - [Prerequisites](#prerequisites)
   - [Multi Architecture Support](#multi-architecture-support)
   - [Up-and-Running with Docker Compose](#up-and-running-with-docker-compose)
@@ -53,7 +41,11 @@ If you need help, feel free to chat with us at the Discord server that is linked
   - [Acknowledgements](#acknowledgements)
   - [License](#license)
 
-Docker container for feeding many AIS aggregators, showing a local map with ships heard, etc. The container uses [AIS-Catcher](https://aiscatcher.org) and also includes [AirNav ShipXplorer](https://www.shipxplorer.com)'s `sxfeeder`. Builds and runs on `arm64`, `armv7/armhf`, and `amd64/x86`.
+Docker container for easily feeding many AIS aggregators, showing a local map with ships heard, etc. The container uses [AIS-Catcher](https://aiscatcher.org) and also includes [AirNav ShipXplorer](https://www.shipxplorer.com)'s `sxfeeder`. Builds and runs on `arm64`, `armv7/armhf`, and `amd64/x86`.
+
+## Adding new aggregators to Shipfeeder
+
+Aggregator operators and contributors: see the [aggregator contribution guide](ADDING-AGGREGATORS.md) for integration requirements, implementation instructions, tests, and a ready-to-use AI coding prompt.
 
 ## Prerequisites
 
