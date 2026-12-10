@@ -1,14 +1,21 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AIS Friends'
 FEEDER_LINK='https://www.aisfriends.com/'
-FEEDER_HOSTS='ais.aisfriends.com'
+FEEDER_UDP_HOST='ais.aisfriends.com'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # AIS Friends:
 if [[ -n "$AISFRIENDS_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISFRIENDS_UDP_PORT"; then AISFRIENDS_UDP_PORT="ais.aisfriends.com:$AISFRIENDS_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$AISFRIENDS_UDP_PORT"; then AISFRIENDS_UDP_PORT="${FEEDER_UDP_HOST}:$AISFRIENDS_UDP_PORT"; fi
     add_udp_feed "$AISFRIENDS_UDP_PORT"
 fi
 if [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISFRIENDS_TCP_PORT"; then AISFRIENDS_TCP_PORT="ais.aisfriends.com:$AISFRIENDS_TCP_PORT"; fi
+    if ! grep -q ":" <<< "$AISFRIENDS_TCP_PORT"; then AISFRIENDS_TCP_PORT="${FEEDER_TCP_HOST}:$AISFRIENDS_TCP_PORT"; fi
     add_tcp_feed "$AISFRIENDS_TCP_PORT"
 fi
 if [[ -n "$AISFRIENDS_UDP_PORT" ]] && [[ -n "$AISFRIENDS_TCP_PORT" ]]; then

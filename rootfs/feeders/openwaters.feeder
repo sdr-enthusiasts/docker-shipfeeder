@@ -1,6 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Open Waters'
 FEEDER_LINK='https://openwaters.io/ais/'
-FEEDER_HOSTS='udp.ais.openwaters.io ais.openwaters.io'
+FEEDER_UDP_HOST='udp.ais.openwaters.io'
+FEEDER_HTML_HOST='ais.openwaters.io'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 
 # Open Waters (ais.openwaters.io). Feeding is enabled by OPENWATERS_SHAREDATA=true or by setting
 # OPENWATERS_FEEDER_KEY. An explicitly set key always wins and feeds over MQTT in real time. Otherwise a
@@ -8,7 +15,7 @@ FEEDER_HOSTS='udp.ais.openwaters.io ais.openwaters.io'
 # over UDP. OPENWATERS_FEEDER_KEY is optional and only needed to import a token from a previous deployment.
 # OPENWATERS_STATION_ID optionally registers a display name for the station on the Open Waters map.
 if [[ -n "$OPENWATERS_FEEDER_KEY" ]] || chk_enabled "$OPENWATERS_SHAREDATA"; then
-    OPENWATERS_URL="${OPENWATERS_URL:-https://ais.openwaters.io}"
+    OPENWATERS_URL="${OPENWATERS_URL:-https://${FEEDER_HTML_HOST}}"
     openwaters_token=""
     if [[ -n "$OPENWATERS_FEEDER_KEY" ]]; then
         # explicit key takes precedence over any stored or newly minted token:
@@ -34,9 +41,9 @@ if [[ -n "$OPENWATERS_FEEDER_KEY" ]] || chk_enabled "$OPENWATERS_SHAREDATA"; the
         ow_hostport="${OPENWATERS_URL#*://}"; ow_hostport="${ow_hostport%%/*}"
         if [[ "$OPENWATERS_URL" == https://* ]]; then ow_scheme="wssmqtt"; ow_port="443"; else ow_scheme="wsmqtt"; ow_port="80"; fi
         if ! grep -q ":" <<< "$ow_hostport"; then ow_hostport="${ow_hostport}:${ow_port}"; fi
-        add_mqtt_feed "${ow_scheme}://x:${openwaters_token}@${ow_hostport}/v1/stream" '"msgformat":"NMEA"' "Open Waters" "https://openwaters.io/ais/"
+        add_mqtt_feed "${ow_scheme}://x:${openwaters_token}@${ow_hostport}/v1/stream" '"msgformat":"NMEA"'
     else
         "${s6wrap[@]}" echo "[WARNING] Open Waters: could not obtain a station token; feeding anonymously over UDP instead"
-        add_udp_feed "${OPENWATERS_UDP_HOST:-udp.ais.openwaters.io}:${OPENWATERS_UDP_PORT:-10110}"
+        add_udp_feed "${OPENWATERS_UDP_HOST:-${FEEDER_UDP_HOST}}:${OPENWATERS_UDP_PORT:-10110}"
     fi
 fi

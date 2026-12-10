@@ -1,13 +1,20 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AIS Trail'
 FEEDER_LINK='https://aistrail.com/'
-FEEDER_HOSTS='feed.aistrail.com api.aistrail.com'
+FEEDER_UDP_HOST='feed.aistrail.com'
+FEEDER_HTML_HOST='api.aistrail.com'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 
 # AIS Trail:
 if [[ -n "$AISTRAIL_FEEDER_KEY" ]]; then
-    add_http_feed "https://api.aistrail.com/feed" "\"userpwd\":$(jstr "station:${AISTRAIL_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false" "AIS Trail" "https://aistrail.com/"
+    add_http_feed "https://${FEEDER_HTML_HOST}/feed" "\"userpwd\":$(jstr "station:${AISTRAIL_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false"
 fi
 if [[ -n "$AISTRAIL_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISTRAIL_UDP_PORT"; then AISTRAIL_UDP_PORT="feed.aistrail.com:$AISTRAIL_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$AISTRAIL_UDP_PORT"; then AISTRAIL_UDP_PORT="${FEEDER_UDP_HOST}:$AISTRAIL_UDP_PORT"; fi
     add_udp_feed "$AISTRAIL_UDP_PORT"
 fi
 if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then

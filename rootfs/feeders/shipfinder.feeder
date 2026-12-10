@@ -1,17 +1,24 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ShipFinder'
 FEEDER_LINK='https://shipfinder.co/'
-FEEDER_HOSTS='ais.shipfinder.co.uk'
+FEEDER_UDP_HOST='ais.shipfinder.co.uk'
+FEEDER_TCP_HOST='178.162.215.175'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # ShipFinder:
 if [[ -n "$SHIPFINDER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPFINDER_UDP_PORT"; then SHIPFINDER_UDP_PORT="ais.shipfinder.co.uk:$SHIPFINDER_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$SHIPFINDER_UDP_PORT"; then SHIPFINDER_UDP_PORT="${FEEDER_UDP_HOST}:$SHIPFINDER_UDP_PORT"; fi
     add_udp_feed "$SHIPFINDER_UDP_PORT"
 elif chk_enabled "$SHIPFINDER_SHAREDATA"; then
-    add_udp_feed "ais.shipfinder.co.uk:4001"
+    add_udp_feed "${FEEDER_UDP_HOST}:4001"
 fi
 if [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPFINDER_TCP_PORT"; then SHIPFINDER_TCP_PORT="178.162.215.175:$SHIPFINDER_TCP_PORT"; fi
-    add_tcp_feed "$SHIPFINDER_TCP_PORT" "" "ShipFinder" "https://shipfinder.co/"
+    if ! grep -q ":" <<< "$SHIPFINDER_TCP_PORT"; then SHIPFINDER_TCP_PORT="${FEEDER_TCP_HOST}:$SHIPFINDER_TCP_PORT"; fi
+    add_tcp_feed "$SHIPFINDER_TCP_PORT"
 fi
 if [[ -n "$SHIPFINDER_UDP_PORT" ]] && [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
     "${s6wrap[@]}" echo "[WARNING] Both SHIPFINDER_UDP_PORT and SHIPFINDER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"

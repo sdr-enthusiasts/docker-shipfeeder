@@ -1,15 +1,22 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Marine Receiver Network'
 FEEDER_LINK='https://mrnetwork.co.uk/'
-FEEDER_HOSTS='ingest.mrnetwork.co.uk'
+FEEDER_UDP_HOST='ingest.mrnetwork.co.uk'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # Maritime Receiver Network (MRNetwork)
 # looks like this one is offline. we'll keep it here for now in case they come back
 if [[ -n "$MRNETWORK_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MRNETWORK_UDP_PORT"; then MRNETWORK_UDP_PORT="ingest.mrnetwork.co.uk:$MRNETWORK_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$MRNETWORK_UDP_PORT"; then MRNETWORK_UDP_PORT="${FEEDER_UDP_HOST}:$MRNETWORK_UDP_PORT"; fi
     add_udp_feed "$MRNETWORK_UDP_PORT"
 fi
 if [[ -n "$MRNETWORK_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MRNETWORK_TCP_PORT"; then MRNETWORK_TCP_PORT="ingest.mrnetwork.co.uk:$MRNETWORK_TCP_PORT"; fi
+    if ! grep -q ":" <<< "$MRNETWORK_TCP_PORT"; then MRNETWORK_TCP_PORT="${FEEDER_TCP_HOST}:$MRNETWORK_TCP_PORT"; fi
     add_tcp_feed "$MRNETWORK_TCP_PORT"
 fi
 if [[ -n "$MRNETWORK_UDP_PORT" ]] && [[ -n "$MRNETWORK_TCP_PORT" ]]; then

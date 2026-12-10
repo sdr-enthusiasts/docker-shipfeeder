@@ -1,15 +1,22 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ShippingExplorer'
 FEEDER_LINK='https://www.shippingexplorer.net/en/contact'
-FEEDER_HOSTS=''
+FEEDER_UDP_HOST='144.76.54.111'
+FEEDER_TCP_HOST='178.162.215.175'
+FEEDER_METADATA_HOSTS=''
 
 # ShippingExplorer:
 if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_UDP_PORT"; then SHIPPINGEXPLORER_UDP_PORT="144.76.54.111:$SHIPPINGEXPLORER_UDP_PORT"; fi
-    add_udp_feed "$SHIPPINGEXPLORER_UDP_PORT" "" "ShippingExplorer" "https://www.shippingexplorer.net/en/contact"
+    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_UDP_PORT"; then SHIPPINGEXPLORER_UDP_PORT="${FEEDER_UDP_HOST}:$SHIPPINGEXPLORER_UDP_PORT"; fi
+    add_udp_feed "$SHIPPINGEXPLORER_UDP_PORT"
 fi
 if [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_TCP_PORT"; then SHIPPINGEXPLORER_TCP_PORT="178.162.215.175:$SHIPPINGEXPLORER_TCP_PORT"; fi
-    add_tcp_feed "$SHIPPINGEXPLORER_TCP_PORT" "" "ShippingExplorer" "https://www.shippingexplorer.net/en/contact"
+    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_TCP_PORT"; then SHIPPINGEXPLORER_TCP_PORT="${FEEDER_TCP_HOST}:$SHIPPINGEXPLORER_TCP_PORT"; fi
+    add_tcp_feed "$SHIPPINGEXPLORER_TCP_PORT"
 fi
 if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]] && [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
     "${s6wrap[@]}" echo "[WARNING] Both SHIPPINGEXPLORER_UDP_PORT and SHIPPINGEXPLORER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"

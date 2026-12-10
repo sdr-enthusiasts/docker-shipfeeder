@@ -1,15 +1,22 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='VesselTracker'
 FEEDER_LINK='https://www.vesseltracker.com/en/static/antenna-partner.html'
-FEEDER_HOSTS=''
+FEEDER_UDP_HOST='83.220.137.136'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS=''
 
 # VesselTracker:
 if [[ -n "$VESSELTRACKER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELTRACKER_UDP_PORT"; then VESSELTRACKER_UDP_PORT="83.220.137.136:$VESSELTRACKER_UDP_PORT"; fi
-    add_udp_feed "$VESSELTRACKER_UDP_PORT" "" "VesselTracker" "https://www.vesseltracker.com/en/static/antenna-partner.html"
+    if ! grep -q ":" <<< "$VESSELTRACKER_UDP_PORT"; then VESSELTRACKER_UDP_PORT="${FEEDER_UDP_HOST}:$VESSELTRACKER_UDP_PORT"; fi
+    add_udp_feed "$VESSELTRACKER_UDP_PORT"
 fi
 if [[ -n "$VESSELTRACKER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELTRACKER_TCP_PORT"; then VESSELTRACKER_TCP_PORT="83.220.137.136:$VESSELTRACKER_TCP_PORT"; fi
-    add_tcp_feed "$VESSELTRACKER_TCP_PORT" "" "VesselTracker" "https://www.vesseltracker.com/en/static/antenna-partner.html"
+    if ! grep -q ":" <<< "$VESSELTRACKER_TCP_PORT"; then VESSELTRACKER_TCP_PORT="${FEEDER_TCP_HOST}:$VESSELTRACKER_TCP_PORT"; fi
+    add_tcp_feed "$VESSELTRACKER_TCP_PORT"
 fi
 if [[ -n "$VESSELTRACKER_UDP_PORT" ]] && [[ -n "$VESSELTRACKER_TCP_PORT" ]]; then
     "${s6wrap[@]}" echo "[WARNING] Both VESSELTRACKER_UDP_PORT and VESSELTRACKER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"

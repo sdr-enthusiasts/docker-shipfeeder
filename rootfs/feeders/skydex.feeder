@@ -1,8 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Skydex'
 FEEDER_LINK='https://skydex.online/'
-FEEDER_HOSTS='skydex.online'
+FEEDER_HTML_HOST='skydex.online'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 
 # Skydex (AIS):
 if [[ -n "$SKYDEX_FEEDER_KEY" ]]; then
-    add_http_feed "https://${SKYDEX_FEEDER_KEY}@skydex.online/api/ais/feed" '"gzip":true,"interval":15,"response":false' "Skydex" "https://skydex.online/feed"
+    add_http_feed "https://${SKYDEX_FEEDER_KEY}@${FEEDER_HTML_HOST}/api/ais/feed" '"gzip":true,"interval":15,"response":false' "Skydex" "https://${FEEDER_HTML_HOST}/feed"
 fi

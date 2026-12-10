@@ -1,12 +1,19 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_HTML_URL: Complete HTTP/HTTPS ingest URL.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='RadarVirtuel'
 FEEDER_LINK='https://ais.adsbnetwork.com/'
-FEEDER_HOSTS='ais.adsbnetwork.com'
+FEEDER_HTML_HOST='ais.adsbnetwork.com'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
+FEEDER_HTML_URL="http://${FEEDER_HTML_HOST}:3002/ingester/insert/lourd"
 
 # ADSBNetwork / RadarVirtuel:
 if [[ -n "${RADARVIRTUEL_STATION_ID}" ]]; then
     if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
-        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
+        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"interval\":30,\"response\":false"
     else
-        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
+        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"interval\":30,\"response\":false"
     fi
 fi

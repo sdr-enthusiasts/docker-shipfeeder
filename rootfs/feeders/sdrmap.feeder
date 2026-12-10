@@ -1,8 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='SDRMap'
 FEEDER_LINK='https://sdrmap.org/'
-FEEDER_HOSTS='ais.feed.sdrmap.org'
+FEEDER_HTML_HOST='ais.feed.sdrmap.org'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 
 # SDRMap:
 if [[ -n "${SDRMAP_PASSWORD:+$SDRMAP_STATION_ID}" ]]; then
-    add_http_feed "https://ais.feed.sdrmap.org/" "\"userpwd\":$(jstr "${SDRMAP_STATION_ID}:${SDRMAP_PASSWORD}"),\"gzip\":true,\"interval\":15,\"response\":false" "SDRMap" "https://sdrmap.org/"
+    add_http_feed "https://${FEEDER_HTML_HOST}/" "\"userpwd\":$(jstr "${SDRMAP_STATION_ID}:${SDRMAP_PASSWORD}"),\"gzip\":true,\"interval\":15,\"response\":false"
 fi

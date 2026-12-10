@@ -1,6 +1,9 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AIS-Catcher'
 FEEDER_LINK='https://aiscatcher.org/'
-FEEDER_HOSTS=''
+FEEDER_METADATA_HOSTS=''
 
 # AIS-Catcher (community feed sharing):
 sharing_json=""

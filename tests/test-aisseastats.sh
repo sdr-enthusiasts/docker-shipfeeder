@@ -6,7 +6,7 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 check_feed_target() { return 0; }
-connection_metadata() { printf '"description":"AISSeaStats (http)","link":"%s"' "$4"; }
+connection_metadata() { printf '"description":"%s (http)","link":"%s"' "${3:-$FEEDER_WEBSITE}" "${4:-$FEEDER_LINK}"; }
 eval "$(sed -n '/^add_http_feed() {/,/^add_mqtt_feed() {/p' "$script" | sed '$d')"
 connector="$repo_dir/rootfs/feeders/aisseastats.feeder"
 output_filter_fields='"unique":true'

@@ -1,6 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ADSBItalia'
 FEEDER_LINK='https://adsbitalia.it/marine/'
-FEEDER_HOSTS='feed.adsbitalia.it'
+FEEDER_UDP_HOST='feed.adsbitalia.it'
+FEEDER_HTML_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # ADSBItalia (HTTP by station ID; hidden: ADSBITALIA_STATION_ID=UDP feeds via UDP):
 ADSBITALIA_STATION_ID="${ADSBITALIA_STATION_ID//[$'\r\n']/}"
@@ -10,8 +17,8 @@ if [[ -n "$ADSBITALIA_STATION_ID" ]]; then
         # The UDP feed is identified by the external IPv4 address
         ADSBITALIA_EXTERNAL_IP="$(curl -4 -sSf --max-time 5 https://api.ipify.org 2>/dev/null)"
         [[ "$ADSBITALIA_EXTERNAL_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || ADSBITALIA_EXTERNAL_IP=""
-        add_udp_feed "feed.adsbitalia.it:${ADSBITALIA_UDP_PORT:-10110}"
+        add_udp_feed "${FEEDER_UDP_HOST}:${ADSBITALIA_UDP_PORT:-10110}"
     else
-        add_http_feed "https://feed.adsbitalia.it/api/ais" "\"id\":$(jstr "$ADSBITALIA_STATION_ID"),\"gzip\":true,\"interval\":30,\"response\":false" "ADSBItalia" "https://adsbitalia.it/api/ais?id=${ADSBITALIA_STATION_ID}"
+        add_http_feed "https://${FEEDER_HTML_HOST}/api/ais" "\"id\":$(jstr "$ADSBITALIA_STATION_ID"),\"gzip\":true,\"interval\":30,\"response\":false" "ADSBItalia" "https://adsbitalia.it/api/ais?id=${ADSBITALIA_STATION_ID}"
     fi
 fi

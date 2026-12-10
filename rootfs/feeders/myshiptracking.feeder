@@ -1,16 +1,23 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='MyShipTracking'
 FEEDER_LINK='https://www.myshiptracking.com/help-center/contributors/add-your-station'
-FEEDER_HOSTS=''
+FEEDER_UDP_HOST='178.162.215.175'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS=''
 
 # MyShipTracking:
 MYSHIPTRACKING_UDP_PORT="${MYSHIPTRACKING_UDP_PORT:-$MYSHIPTRACKER_UDP_PORT}" # bug fix - originally wrote wrongly MYSHIPTRACKER_UDP_PORT, now we need to keep this for backward compatibility
 if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MYSHIPTRACKING_UDP_PORT"; then MYSHIPTRACKING_UDP_PORT="178.162.215.175:$MYSHIPTRACKING_UDP_PORT"; fi
-    add_udp_feed "$MYSHIPTRACKING_UDP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
+    if ! grep -q ":" <<< "$MYSHIPTRACKING_UDP_PORT"; then MYSHIPTRACKING_UDP_PORT="${FEEDER_UDP_HOST}:$MYSHIPTRACKING_UDP_PORT"; fi
+    add_udp_feed "$MYSHIPTRACKING_UDP_PORT"
 fi
 if [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MYSHIPTRACKING_TCP_PORT"; then MYSHIPTRACKING_TCP_PORT="178.162.215.175:$MYSHIPTRACKING_TCP_PORT"; fi
-    add_tcp_feed "$MYSHIPTRACKING_TCP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
+    if ! grep -q ":" <<< "$MYSHIPTRACKING_TCP_PORT"; then MYSHIPTRACKING_TCP_PORT="${FEEDER_TCP_HOST}:$MYSHIPTRACKING_TCP_PORT"; fi
+    add_tcp_feed "$MYSHIPTRACKING_TCP_PORT"
 fi
 if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]] && [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
     "${s6wrap[@]}" echo "[WARNING] Both MYSHIPTRACKING_UDP_PORT and MYSHIPTRACKING_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"

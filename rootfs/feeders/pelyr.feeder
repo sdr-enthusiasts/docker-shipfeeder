@@ -1,10 +1,17 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Pelyr'
 FEEDER_LINK='https://pelyr.com/'
-FEEDER_HOSTS='udp.pelyr.com ingest.pelyr.com'
+FEEDER_UDP_HOST='udp.pelyr.com'
+FEEDER_HTML_HOST='ingest.pelyr.com'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 
 # Pelyr: prefer HTTPS when both credentials are configured; use UDP only as a fallback.
 if [[ -n "$PELYR_STATION_ID" && -n "$PELYR_FEEDER_KEY" ]]; then
-    add_http_feed "https://ingest.pelyr.com/v1/aiscatcher" "\"userpwd\":$(jstr "${PELYR_STATION_ID}:${PELYR_FEEDER_KEY}"),\"interval\":30,\"gzip\":true,\"protocol\":\"MINIMAL\",\"response\":false" "Pelyr" "https://pelyr.com/"
+    add_http_feed "https://${FEEDER_HTML_HOST}/v1/aiscatcher" "\"userpwd\":$(jstr "${PELYR_STATION_ID}:${PELYR_FEEDER_KEY}"),\"interval\":30,\"gzip\":true,\"protocol\":\"MINIMAL\",\"response\":false"
 elif [[ -n "$PELYR_UDP_PORT" ]]; then
-    add_udp_feed "udp.pelyr.com:${PELYR_UDP_PORT}" "\"msgformat\":\"JSON_NMEA\""
+    add_udp_feed "${FEEDER_UDP_HOST}:${PELYR_UDP_PORT}" "\"msgformat\":\"JSON_NMEA\""
 fi

@@ -1,14 +1,21 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='HPRadar'
 FEEDER_LINK='https://hpradar.com/'
-FEEDER_HOSTS='aisfeed.hpradar.com'
+FEEDER_UDP_HOST='aisfeed.hpradar.com'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # HPRadar:
 if [[ -n "$HPRADAR_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$HPRADAR_UDP_PORT"; then HPRADAR_UDP_PORT="aisfeed.hpradar.com:$HPRADAR_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$HPRADAR_UDP_PORT"; then HPRADAR_UDP_PORT="${FEEDER_UDP_HOST}:$HPRADAR_UDP_PORT"; fi
     add_udp_feed "$HPRADAR_UDP_PORT" "\"msgformat\":\"JSON_NMEA\""
 fi
 if [[ -n "$HPRADAR_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$HPRADAR_TCP_PORT"; then HPRADAR_TCP_PORT="aisfeed.hpradar.com:$HPRADAR_TCP_PORT"; fi
+    if ! grep -q ":" <<< "$HPRADAR_TCP_PORT"; then HPRADAR_TCP_PORT="${FEEDER_TCP_HOST}:$HPRADAR_TCP_PORT"; fi
     add_tcp_feed "$HPRADAR_TCP_PORT"
 fi
 if [[ -n "$HPRADAR_UDP_PORT" ]] && [[ -n "$HPRADAR_TCP_PORT" ]]; then

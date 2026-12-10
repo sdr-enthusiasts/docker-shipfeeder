@@ -1,10 +1,15 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ShipXplorer'
 FEEDER_LINK='https://www.shipxplorer.com/'
-FEEDER_HOSTS='hub.shipxplorer.com'
+FEEDER_UDP_HOST='hub.shipxplorer.com'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # ShipXplorer UDP feed (can be used as an alternative for feeding with sxfeeder):
 if [[ -n "$SHIPXPLORER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPXPLORER_UDP_PORT"; then SHIPXPLORER_UDP_PORT="hub.shipxplorer.com:$SHIPXPLORER_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$SHIPXPLORER_UDP_PORT"; then SHIPXPLORER_UDP_PORT="${FEEDER_UDP_HOST}:$SHIPXPLORER_UDP_PORT"; fi
     add_udp_feed "$SHIPXPLORER_UDP_PORT"
 fi
 if [[ -n "${SX_SHARING_KEY}${SX_SERIAL_NUMBER}" && -n "$SHIPXPLORER_UDP_PORT" ]]; then

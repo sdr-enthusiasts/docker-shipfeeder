@@ -1,9 +1,14 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Telltale'
 FEEDER_LINK='https://telltaleapp.ca/stations/ais'
-FEEDER_HOSTS='ais.telltaleapp.ca'
+FEEDER_UDP_HOST='ais.telltaleapp.ca'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # Telltale:
 if [[ -n "$TELLTALE_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$TELLTALE_UDP_PORT"; then TELLTALE_UDP_PORT="ais.telltaleapp.ca:$TELLTALE_UDP_PORT"; fi
-    add_udp_feed "$TELLTALE_UDP_PORT" "" "Telltale" "https://telltaleapp.ca/stations/ais"
+    if ! grep -q ":" <<< "$TELLTALE_UDP_PORT"; then TELLTALE_UDP_PORT="${FEEDER_UDP_HOST}:$TELLTALE_UDP_PORT"; fi
+    add_udp_feed "$TELLTALE_UDP_PORT"
 fi

@@ -1,15 +1,22 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='VesselFinder'
 FEEDER_LINK='https://www.vesselfinder.com/'
-FEEDER_HOSTS='ais.vesselfinder.com'
+FEEDER_UDP_HOST='ais.vesselfinder.com'
+FEEDER_TCP_HOST='178.162.215.175'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # VesselFinder:
 if [[ -n "$VESSELFINDER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELFINDER_UDP_PORT"; then VESSELFINDER_UDP_PORT="ais.vesselfinder.com:$VESSELFINDER_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$VESSELFINDER_UDP_PORT"; then VESSELFINDER_UDP_PORT="${FEEDER_UDP_HOST}:$VESSELFINDER_UDP_PORT"; fi
     add_udp_feed "$VESSELFINDER_UDP_PORT"
 fi
 if [[ -n "$VESSELFINDER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELFINDER_TCP_PORT"; then VESSELFINDER_TCP_PORT="178.162.215.175:$VESSELFINDER_TCP_PORT"; fi
-    add_tcp_feed "$VESSELFINDER_TCP_PORT" "" "VesselFinder" "https://www.vesselfinder.com/"
+    if ! grep -q ":" <<< "$VESSELFINDER_TCP_PORT"; then VESSELFINDER_TCP_PORT="${FEEDER_TCP_HOST}:$VESSELFINDER_TCP_PORT"; fi
+    add_tcp_feed "$VESSELFINDER_TCP_PORT"
 fi
 if [[ -n "$VESSELFINDER_UDP_PORT" ]] && [[ -n "$VESSELFINDER_TCP_PORT" ]]; then
     "${s6wrap[@]}" echo "[WARNING] Both VESSELFINDER_UDP_PORT and VESSELFINDER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"

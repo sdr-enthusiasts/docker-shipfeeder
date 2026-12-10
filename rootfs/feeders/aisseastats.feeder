@@ -1,11 +1,14 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AISSeaStats'
 FEEDER_LINK='https://github.com/Crchlnn/AISSeaStats/'
-FEEDER_HOSTS=''
+FEEDER_METADATA_HOSTS=''
 
 if [[ -n "$AISSEASTATS_FEEDER_KEY" ]]; then
     aisseastats_url="${AISSEASTATS_URL:-http://ais-app-1:8080}"
     if [[ "$aisseastats_url" != */ingest.php ]]; then
         aisseastats_url="${aisseastats_url%/}/ingest.php"
     fi
-    add_http_feed "$aisseastats_url" "\"interval\":15,\"gzip\":true,\"response\":false,\"userpwd\":$(jstr "aisseastats:${AISSEASTATS_FEEDER_KEY}"),\"id\":$(jstr "$STATION_NAME")" "AISSeaStats" "https://github.com/Crchlnn/AISSeaStats/"
+    add_http_feed "$aisseastats_url" "\"interval\":15,\"gzip\":true,\"response\":false,\"userpwd\":$(jstr "aisseastats:${AISSEASTATS_FEEDER_KEY}"),\"id\":$(jstr "$STATION_NAME")"
 fi

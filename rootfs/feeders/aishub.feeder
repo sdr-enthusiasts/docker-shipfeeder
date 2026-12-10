@@ -1,14 +1,21 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AISHub'
 FEEDER_LINK='https://www.aishub.net/'
-FEEDER_HOSTS='data.aishub.net'
+FEEDER_UDP_HOST='data.aishub.net'
+FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # AISHub:
 if [[ -n "$AISHUB_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISHUB_UDP_PORT"; then AISHUB_UDP_PORT="data.aishub.net:$AISHUB_UDP_PORT"; fi
+    if ! grep -q ":" <<< "$AISHUB_UDP_PORT"; then AISHUB_UDP_PORT="${FEEDER_UDP_HOST}:$AISHUB_UDP_PORT"; fi
     add_udp_feed "$AISHUB_UDP_PORT"
 fi
 if [[ -n "$AISHUB_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISHUB_TCP_PORT"; then AISHUB_TCP_PORT="data.aishub.net:$AISHUB_TCP_PORT"; fi
+    if ! grep -q ":" <<< "$AISHUB_TCP_PORT"; then AISHUB_TCP_PORT="${FEEDER_TCP_HOST}:$AISHUB_TCP_PORT"; fi
     add_tcp_feed "$AISHUB_TCP_PORT"
 fi
 if [[ -n "$AISHUB_UDP_PORT" ]] && [[ -n "$AISHUB_TCP_PORT" ]]; then

@@ -450,15 +450,17 @@ declare -A feeder_websites=() feeder_links=()
 sharing_json=""
 for feeder_file in /feeders/*.feeder; do
     [[ -f "$feeder_file" ]] || continue
-    FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_HOSTS=""
+    FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_METADATA_HOSTS=""
+    unset FEEDER_UDP_HOST FEEDER_TCP_HOST FEEDER_HTML_HOST FEEDER_HTML_URL
     source "$feeder_file"
-    read -r -a feeder_hostnames <<< "$FEEDER_HOSTS"
+    read -r -a feeder_hostnames <<< "$FEEDER_METADATA_HOSTS"
     for feeder_host in "${feeder_hostnames[@]}"; do
         feeder_websites["${feeder_host,,}"]="$FEEDER_WEBSITE"
         feeder_links["${feeder_host,,}"]="$FEEDER_LINK"
     done
 done
-FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_HOSTS=""
+FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_METADATA_HOSTS=""
+unset FEEDER_UDP_HOST FEEDER_TCP_HOST FEEDER_HTML_HOST FEEDER_HTML_URL
 
 # Interpret additional feed targets, if defined
 if [[ -n "$UDP_FEEDS" ]]

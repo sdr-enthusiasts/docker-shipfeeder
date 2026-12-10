@@ -1,8 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Airframes'
 FEEDER_LINK='https://airframes.io/'
-FEEDER_HOSTS='feed.airframes.io'
+FEEDER_HTML_HOST='feed.airframes.io'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 
 # AirFrames:
 if [[ -n "$AIRFRAMES_STATION_ID" ]]; then
-    add_http_feed "http://feed.airframes.io:5599" "\"id\":$(jstr "$AIRFRAMES_STATION_ID"),\"protocol\":\"AIRFRAMES\",\"interval\":30,\"response\":false" "Airframes" "https://airframes.io/"
+    add_http_feed "http://${FEEDER_HTML_HOST}:5599" "\"id\":$(jstr "$AIRFRAMES_STATION_ID"),\"protocol\":\"AIRFRAMES\",\"interval\":30,\"response\":false"
 fi

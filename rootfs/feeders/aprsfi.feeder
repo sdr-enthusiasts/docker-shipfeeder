@@ -1,8 +1,13 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='APRS.fi'
 FEEDER_LINK='http://aprs.fi/'
-FEEDER_HOSTS='aprs.fi'
+FEEDER_HTML_HOST='aprs.fi'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 
 # aprs.fi:
 if [[ -n "${APRSFI_FEEDER_KEY:+$APRSFI_STATION_ID}" ]]; then
-    add_http_feed "http://aprs.fi/jsonais/post/${APRSFI_FEEDER_KEY}" "\"id\":$(jstr "$APRSFI_STATION_ID"),\"protocol\":\"aprs\",\"interval\":30,\"response\":false" "APRS.fi" "http://aprs.fi/"
+    add_http_feed "http://${FEEDER_HTML_HOST}/jsonais/post/${APRSFI_FEEDER_KEY}" "\"id\":$(jstr "$APRSFI_STATION_ID"),\"protocol\":\"aprs\",\"interval\":30,\"response\":false"
 fi
