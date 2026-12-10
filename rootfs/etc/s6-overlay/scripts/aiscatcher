@@ -1,5 +1,5 @@
 #!/command/with-contenv bash
-# shellcheck shell=bash disable=SC1091,SC2154
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154
 
 source /scripts/common
 source /scripts/aiscatcher-dns
@@ -138,7 +138,7 @@ additional_receiver_entries=()
 # a protocol-specific description and a link to the configured endpoint.
 connection_metadata() {
     local protocol="$1" target="$2" description="${3:-}" link="${4:-}"
-    local protocol_name="${protocol,,}" authority scheme host website="$description" known_website=""
+    local protocol_name="${protocol,,}" authority scheme host website="${description:-${FEEDER_WEBSITE:-}}"
 
     case "$protocol_name" in
         http)
@@ -161,30 +161,8 @@ connection_metadata() {
         *) host="${target%%:*}" ;;
     esac
 
-    case "${host,,}" in
-        ingest.aiscommons.org) known_website="AIS Commons"; [[ -n "$link" ]] || link="https://aiscommons.org/" ;;
-        ais.aisfriends.com) known_website="AIS Friends"; [[ -n "$link" ]] || link="https://www.aisfriends.com/" ;;
-        ais.adsbnetwork.com) known_website="RadarVirtuel"; [[ -n "$link" ]] || link="https://ais.adsbnetwork.com/" ;;
-        feed.adsbitalia.it) known_website="ADSBItalia"; [[ -n "$link" ]] || link="https://adsbitalia.it/marine/" ;;
-        feed.airframes.io) known_website="Airframes"; [[ -n "$link" ]] || link="https://airframes.io/" ;;
-        data.aishub.net) known_website="AISHub"; [[ -n "$link" ]] || link="https://www.aishub.net/" ;;
-        feed.aistrail.com|api.aistrail.com) known_website="AIS Trail"; [[ -n "$link" ]] || link="https://aistrail.com/" ;;
-        boatbeaconapp.com) known_website="BoatBeacon"; [[ -n "$link" ]] || link="https://pocketmariner.com/" ;;
-        gangwayais.com|ais.gangway.app) known_website="Gangway AIS"; [[ -n "$link" ]] || link="https://gangwayais.com/ais/feed/" ;;
-        aisfeed.hpradar.com) known_website="HPRadar"; [[ -n "$link" ]] || link="https://hpradar.com/" ;;
-        ingest.mrnetwork.co.uk) known_website="Marine Receiver Network"; [[ -n "$link" ]] || link="https://mrnetwork.co.uk/" ;;
-        udp.ais.openwaters.io|ais.openwaters.io) known_website="Open Waters"; [[ -n "$link" ]] || link="https://openwaters.io/ais/" ;;
-        udp.pelyr.com|ingest.pelyr.com) known_website="Pelyr"; [[ -n "$link" ]] || link="https://pelyr.com/" ;;
-        api.mastchain.io) known_website="MastChain"; [[ -n "$link" ]] || link="https://mastchain.io/" ;;
-        ais.shipfinder.co.uk) known_website="ShipFinder"; [[ -n "$link" ]] || link="https://shipfinder.co/" ;;
-        hub.shipxplorer.com) known_website="ShipXplorer"; [[ -n "$link" ]] || link="https://www.shipxplorer.com/" ;;
-        ais.vesselfinder.com) known_website="VesselFinder"; [[ -n "$link" ]] || link="https://www.vesselfinder.com/" ;;
-        ais.feed.sdrmap.org) known_website="SDRMap"; [[ -n "$link" ]] || link="https://sdrmap.org/" ;;
-        skydex.online) known_website="Skydex"; [[ -n "$link" ]] || link="https://skydex.online/" ;;
-        aprs.fi) known_website="APRS.fi"; [[ -n "$link" ]] || link="https://aprs.fi/" ;;
-    esac
-
-    if [[ -z "$website" ]]; then website="${known_website:-$host}"; fi
+    if [[ -z "$website" ]]; then website="${feeder_websites[${host,,}]:-$host}"; fi
+    if [[ -z "$link" ]]; then link="${FEEDER_LINK:-${feeder_links[${host,,}]:-}}"; fi
     if [[ -z "$link" ]]; then
         if [[ "$protocol_name" == "http" && -n "$scheme" ]]; then
             link="${scheme}://${host}/"
@@ -258,26 +236,6 @@ add_mqtt_feed() {
     metadata="$(connection_metadata mqtt "$url" "${3:-}" "${4:-}")"
     mqtt_outputs+=("{\"url\":$(jstr "$url")${extra:+,$extra},${metadata},${output_filter_fields}}")
 }
-
-# Interpret additional feed targets, if defined
-if [[ -n "$UDP_FEEDS" ]]
-then
-    readarray -d "," -t feedsarray <<< "$UDP_FEEDS"
-    for feeds in "${feedsarray[@]}"
-    do
-        feeds="${feeds//$'\n'/}"
-        if [[ -n "$feeds" ]]; then add_udp_feed "$feeds"; fi
-    done
-fi
-if [[ -n "$TCP_FEEDS" ]]
-then
-    readarray -d "," -t feedsarray <<< "$TCP_FEEDS"
-    for feeds in "${feedsarray[@]}"
-    do
-        feeds="${feeds//$'\n'/}"
-        if [[ -n "$feeds" ]]; then add_tcp_feed "$feeds"; fi
-    done
-fi
 
 if [[ -z "$SDR_TYPE" ]]; then
     # default to RTLSDR as SDR type if none is specified
@@ -488,305 +446,38 @@ if [[ -n "$AISCATCHER_GPSD_PORT" ]]; then
 fi
 
 # Add a number of well-known feeders:
-# ADSBNetwork / RadarVirtuel:
-if [[ -n "${RADARVIRTUEL_STATION_ID}" ]]; then
-    if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
-        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
-    else
-        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
-    fi
-fi
-
-# ADSBItalia (HTTP by station ID; hidden: ADSBITALIA_STATION_ID=UDP feeds via UDP):
-ADSBITALIA_STATION_ID="${ADSBITALIA_STATION_ID//[$'\r\n']/}"
-ADSBITALIA_STATION_ID="${ADSBITALIA_STATION_ID//[[:space:][:cntrl:]\"\'\`\\]/_}"
-if [[ -n "$ADSBITALIA_STATION_ID" ]]; then
-    if [[ "${ADSBITALIA_STATION_ID,,}" == "udp" ]]; then
-        # The UDP feed is identified by the external IPv4 address
-        ADSBITALIA_EXTERNAL_IP="$(curl -4 -sSf --max-time 5 https://api.ipify.org 2>/dev/null)"
-        [[ "$ADSBITALIA_EXTERNAL_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || ADSBITALIA_EXTERNAL_IP=""
-        add_udp_feed "feed.adsbitalia.it:${ADSBITALIA_UDP_PORT:-10110}"
-    else
-        add_http_feed "https://feed.adsbitalia.it/api/ais" "\"id\":$(jstr "$ADSBITALIA_STATION_ID"),\"gzip\":true,\"interval\":30,\"response\":false" "ADSBItalia" "https://adsbitalia.it/api/ais?id=${ADSBITALIA_STATION_ID}"
-    fi
-fi
-
-# AirFrames:
-if [[ -n "$AIRFRAMES_STATION_ID" ]]; then
-    add_http_feed "http://feed.airframes.io:5599" "\"id\":$(jstr "$AIRFRAMES_STATION_ID"),\"protocol\":\"AIRFRAMES\",\"interval\":30,\"response\":false" "Airframes" "https://airframes.io/"
-fi
-
-# AIS-Catcher (community feed sharing):
+declare -A feeder_websites=() feeder_links=()
 sharing_json=""
-if [[ -n "$AISCATCHER_FEEDER_KEY" ]] || chk_enabled "$AISCATCHER_SHAREDATA"; then
-    sharing_json="\"sharing\":true"
-    if [[ -n "$AISCATCHER_FEEDER_KEY" ]]; then sharing_json+=",\"sharing_key\":$(jstr "$AISCATCHER_FEEDER_KEY")"; fi
-fi
+for feeder_file in /feeders/*.feeder; do
+    [[ -f "$feeder_file" ]] || continue
+    FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_HOSTS=""
+    source "$feeder_file"
+    read -r -a feeder_hostnames <<< "$FEEDER_HOSTS"
+    for feeder_host in "${feeder_hostnames[@]}"; do
+        feeder_websites["${feeder_host,,}"]="$FEEDER_WEBSITE"
+        feeder_links["${feeder_host,,}"]="$FEEDER_LINK"
+    done
+done
+FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_HOSTS=""
 
-# AIS Commons: assigned UDP port per registered station (JSON_NMEA), or the open port without an account (plain NMEA)
-if [[ -n "$AISCOMMONS_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISCOMMONS_UDP_PORT"; then AISCOMMONS_UDP_PORT="ingest.aiscommons.org:$AISCOMMONS_UDP_PORT"; fi
-    add_udp_feed "$AISCOMMONS_UDP_PORT" "\"msgformat\":\"JSON_NMEA\""
-elif chk_enabled "$AISCOMMONS_SHAREDATA"; then
-    add_udp_feed "ingest.aiscommons.org:10110"
+# Interpret additional feed targets, if defined
+if [[ -n "$UDP_FEEDS" ]]
+then
+    readarray -d "," -t feedsarray <<< "$UDP_FEEDS"
+    for feeds in "${feedsarray[@]}"
+    do
+        feeds="${feeds//$'\n'/}"
+        if [[ -n "$feeds" ]]; then add_udp_feed "$feeds"; fi
+    done
 fi
-
-# AIS Friends:
-if [[ -n "$AISFRIENDS_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISFRIENDS_UDP_PORT"; then AISFRIENDS_UDP_PORT="ais.aisfriends.com:$AISFRIENDS_UDP_PORT"; fi
-    add_udp_feed "$AISFRIENDS_UDP_PORT"
-fi
-if [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISFRIENDS_TCP_PORT"; then AISFRIENDS_TCP_PORT="ais.aisfriends.com:$AISFRIENDS_TCP_PORT"; fi
-    add_tcp_feed "$AISFRIENDS_TCP_PORT"
-fi
-if [[ -n "$AISFRIENDS_UDP_PORT" ]] && [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISFRIENDS_UDP_PORT and AISFRIENDS_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# AISHub:
-if [[ -n "$AISHUB_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISHUB_UDP_PORT"; then AISHUB_UDP_PORT="data.aishub.net:$AISHUB_UDP_PORT"; fi
-    add_udp_feed "$AISHUB_UDP_PORT"
-fi
-if [[ -n "$AISHUB_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISHUB_TCP_PORT"; then AISHUB_TCP_PORT="data.aishub.net:$AISHUB_TCP_PORT"; fi
-    add_tcp_feed "$AISHUB_TCP_PORT"
-fi
-if [[ -n "$AISHUB_UDP_PORT" ]] && [[ -n "$AISHUB_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISHUB_UDP_PORT and AISHUB_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# AIS Trail:
-if [[ -n "$AISTRAIL_FEEDER_KEY" ]]; then
-    add_http_feed "https://api.aistrail.com/feed" "\"userpwd\":$(jstr "station:${AISTRAIL_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false" "AIS Trail" "https://aistrail.com/"
-fi
-if [[ -n "$AISTRAIL_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$AISTRAIL_UDP_PORT"; then AISTRAIL_UDP_PORT="feed.aistrail.com:$AISTRAIL_UDP_PORT"; fi
-    add_udp_feed "$AISTRAIL_UDP_PORT"
-fi
-if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISTRAIL_FEEDER_KEY and AISTRAIL_UDP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-if [[ -n "$AISSEASTATS_FEEDER_KEY" ]]; then
-    aisseastats_url="${AISSEASTATS_URL:-http://ais-app-1:8080}"
-    if [[ "$aisseastats_url" != */ingest.php ]]; then
-        aisseastats_url="${aisseastats_url%/}/ingest.php"
-    fi
-    add_http_feed "$aisseastats_url" "\"interval\":15,\"gzip\":true,\"response\":false,\"userpwd\":$(jstr "aisseastats:${AISSEASTATS_FEEDER_KEY}"),\"id\":$(jstr "$STATION_NAME")" "AISSeaStats" "https://github.com/Crchlnn/AISSeaStats/"
-fi
-
-# aprs.fi:
-if [[ -n "${APRSFI_FEEDER_KEY:+$APRSFI_STATION_ID}" ]]; then
-    add_http_feed "http://aprs.fi/jsonais/post/${APRSFI_FEEDER_KEY}" "\"id\":$(jstr "$APRSFI_STATION_ID"),\"protocol\":\"aprs\",\"interval\":30,\"response\":false" "APRS.fi" "http://aprs.fi/"
-fi
-
-# BoatBeacon aka Pocket Mariner
-if [[ -n "$BOATBEACON_UDP_PORT" ]]; then
-    if ! grep -q ":"  <<< "$BOATBEACON_UDP_PORT"; then BOATBEACON_UDP_PORT="boatbeaconapp.com:$BOATBEACON_UDP_PORT"; fi
-    add_udp_feed "$BOATBEACON_UDP_PORT"
-elif [[ -n "$BOATBEACON_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$BOATBEACON_TCP_PORT"; then BOATBEACON_TCP_PORT="data.aishub.net:$BOATBEACON_TCP_PORT"; fi
-    add_tcp_feed "$BOATBEACON_TCP_PORT" "" "BoatBeacon" "https://pocketmariner.com/"
-elif chk_enabled "$BOATBEACON_SHAREDATA"; then
-    add_udp_feed "boatbeaconapp.com:5322"
-fi
-if [[ -n "$BOATBEACON_UDP_PORT" ]] && [[ -n "$BOATBEACON_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both BOATBEACON_UDP_PORT and BOATBEACON_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# Gangway AIS: fixed UDP destination, no key or assigned port
-if chk_enabled "$GANGWAY_SHAREDATA"; then
-    add_udp_feed "gangwayais.com:10110"
-fi
-
-# HPRadar:
-if [[ -n "$HPRADAR_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$HPRADAR_UDP_PORT"; then HPRADAR_UDP_PORT="aisfeed.hpradar.com:$HPRADAR_UDP_PORT"; fi
-    add_udp_feed "$HPRADAR_UDP_PORT" "\"msgformat\":\"JSON_NMEA\""
-fi
-if [[ -n "$HPRADAR_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$HPRADAR_TCP_PORT"; then HPRADAR_TCP_PORT="aisfeed.hpradar.com:$HPRADAR_TCP_PORT"; fi
-    add_tcp_feed "$HPRADAR_TCP_PORT"
-fi
-if [[ -n "$HPRADAR_UDP_PORT" ]] && [[ -n "$HPRADAR_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both HPRADAR_UDP_PORT and HPRADAR_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# MarineTraffic:
-if [[ -n "$MARINETRAFFIC_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MARINETRAFFIC_UDP_PORT"; then MARINETRAFFIC_UDP_PORT="5.9.207.224:$MARINETRAFFIC_UDP_PORT"; fi
-    add_udp_feed "$MARINETRAFFIC_UDP_PORT" "" "MarineTraffic" "https://www.marinetraffic.com/en/join-us/cover-your-area"
-fi
-if [[ -n "$MARINETRAFFIC_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MARINETRAFFIC_TCP_PORT"; then MARINETRAFFIC_TCP_PORT="5.9.207.224:$MARINETRAFFIC_TCP_PORT"; fi
-    add_tcp_feed "$MARINETRAFFIC_TCP_PORT" "" "MarineTraffic" "https://www.marinetraffic.com/en/join-us/cover-your-area"
-fi
-if [[ -n "$MARINETRAFFIC_UDP_PORT" ]] && [[ -n "$MARINETRAFFIC_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both MARINETRAFFIC_UDP_PORT and MARINETRAFFIC_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# Maritime Receiver Network (MRNetwork)
-# looks like this one is offline. we'll keep it here for now in case they come back
-if [[ -n "$MRNETWORK_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MRNETWORK_UDP_PORT"; then MRNETWORK_UDP_PORT="ingest.mrnetwork.co.uk:$MRNETWORK_UDP_PORT"; fi
-    add_udp_feed "$MRNETWORK_UDP_PORT"
-fi
-if [[ -n "$MRNETWORK_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MRNETWORK_TCP_PORT"; then MRNETWORK_TCP_PORT="ingest.mrnetwork.co.uk:$MRNETWORK_TCP_PORT"; fi
-    add_tcp_feed "$MRNETWORK_TCP_PORT"
-fi
-if [[ -n "$MRNETWORK_UDP_PORT" ]] && [[ -n "$MRNETWORK_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both MRNETWORK_UDP_PORT and MRNETWORK_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# Open Waters (ais.openwaters.io). Feeding is enabled by OPENWATERS_SHAREDATA=true or by setting
-# OPENWATERS_FEEDER_KEY. An explicitly set key always wins and feeds over MQTT in real time. Otherwise a
-# station token is obtained (or reused) and used for MQTT; if no token can be obtained it feeds anonymously
-# over UDP. OPENWATERS_FEEDER_KEY is optional and only needed to import a token from a previous deployment.
-# OPENWATERS_STATION_ID optionally registers a display name for the station on the Open Waters map.
-if [[ -n "$OPENWATERS_FEEDER_KEY" ]] || chk_enabled "$OPENWATERS_SHAREDATA"; then
-    OPENWATERS_URL="${OPENWATERS_URL:-https://ais.openwaters.io}"
-    openwaters_token=""
-    if [[ -n "$OPENWATERS_FEEDER_KEY" ]]; then
-        # explicit key takes precedence over any stored or newly minted token:
-        openwaters_token="$OPENWATERS_FEEDER_KEY"
-        # persist it for future runs (best effort; the helper handles its own logging):
-        /scripts/openwaters-get-token "$OPENWATERS_URL" >/dev/null || true
-    else
-        # The helper logs via s6wrap (which mixes into its stdout); the bare token is always the last line on success:
-        ow_helper_rc=0
-        ow_helper_out="$(/scripts/openwaters-get-token "$OPENWATERS_URL")" || ow_helper_rc=$?
-        if [[ "$ow_helper_rc" -eq 0 ]]; then
-            openwaters_token="${ow_helper_out##*$'\n'}"
-            ow_helper_out="$(head -n -1 <<< "$ow_helper_out")"
-        fi
-        # relay the helper's log lines to the container log (strip the helper's own s6wrap prefix to avoid double timestamps):
-        while read -r ow_line; do [[ -n "$ow_line" ]] && "${s6wrap[@]}" echo "$(sed -E 's/^\[[0-9]{4}[^]]*\]\[[^]]*\] //' <<< "$ow_line")"; done <<< "$ow_helper_out"
-    fi
-    if [[ -n "$openwaters_token" ]]; then
-        # Print the token here (not in the helper, whose stdout is captured) so it reaches the container log:
-#        "${s6wrap[@]}" echo "Open Waters: feeding with station token ${openwaters_token}"
-#        "${s6wrap[@]}" echo "Open Waters: save this token (e.g., as OPENWATERS_FEEDER_KEY) to reuse this station identity in future deployments"
-        # MQTT over WebSocket: each message goes out as it is decoded. AIS-catcher needs the port spelled out in the URL.
-        ow_hostport="${OPENWATERS_URL#*://}"; ow_hostport="${ow_hostport%%/*}"
-        if [[ "$OPENWATERS_URL" == https://* ]]; then ow_scheme="wssmqtt"; ow_port="443"; else ow_scheme="wsmqtt"; ow_port="80"; fi
-        if ! grep -q ":" <<< "$ow_hostport"; then ow_hostport="${ow_hostport}:${ow_port}"; fi
-        add_mqtt_feed "${ow_scheme}://x:${openwaters_token}@${ow_hostport}/v1/stream" '"msgformat":"NMEA"' "Open Waters" "https://openwaters.io/ais/"
-    else
-        "${s6wrap[@]}" echo "[WARNING] Open Waters: could not obtain a station token; feeding anonymously over UDP instead"
-        add_udp_feed "${OPENWATERS_UDP_HOST:-udp.ais.openwaters.io}:${OPENWATERS_UDP_PORT:-10110}"
-    fi
-fi
-
-# Pelyr: prefer HTTPS when both credentials are configured; use UDP only as a fallback.
-if [[ -n "$PELYR_STATION_ID" && -n "$PELYR_FEEDER_KEY" ]]; then
-    add_http_feed "https://ingest.pelyr.com/v1/aiscatcher" "\"userpwd\":$(jstr "${PELYR_STATION_ID}:${PELYR_FEEDER_KEY}"),\"interval\":30,\"gzip\":true,\"protocol\":\"MINIMAL\",\"response\":false" "Pelyr" "https://pelyr.com/"
-elif [[ -n "$PELYR_UDP_PORT" ]]; then
-    add_udp_feed "udp.pelyr.com:${PELYR_UDP_PORT}" "\"msgformat\":\"JSON_NMEA\""
-fi
-
-# MastChain: the station ID is the account email used with the station token.
-if [[ -n "$MASTCHAIN_STATION_ID" && -n "$MASTCHAIN_FEEDER_KEY" ]]; then
-    add_http_feed "https://api.mastchain.io/api/upload" "\"userpwd\":$(jstr "${MASTCHAIN_STATION_ID}:${MASTCHAIN_FEEDER_KEY}"),\"interval\":60,\"gzip\":true,\"protocol\":\"MINIMAL\",\"response\":false" "MastChain" "https://mastchain.io/"
-fi
-
-
-# MyShipTracking:
-MYSHIPTRACKING_UDP_PORT="${MYSHIPTRACKING_UDP_PORT:-$MYSHIPTRACKER_UDP_PORT}" # bug fix - originally wrote wrongly MYSHIPTRACKER_UDP_PORT, now we need to keep this for backward compatibility
-if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MYSHIPTRACKING_UDP_PORT"; then MYSHIPTRACKING_UDP_PORT="178.162.215.175:$MYSHIPTRACKING_UDP_PORT"; fi
-    add_udp_feed "$MYSHIPTRACKING_UDP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
-fi
-if [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$MYSHIPTRACKING_TCP_PORT"; then MYSHIPTRACKING_TCP_PORT="178.162.215.175:$MYSHIPTRACKING_TCP_PORT"; fi
-    add_tcp_feed "$MYSHIPTRACKING_TCP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
-fi
-if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]] && [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both MYSHIPTRACKING_UDP_PORT and MYSHIPTRACKING_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# SDRMap:
-if [[ -n "${SDRMAP_PASSWORD:+$SDRMAP_STATION_ID}" ]]; then
-    add_http_feed "https://ais.feed.sdrmap.org/" "\"userpwd\":$(jstr "${SDRMAP_STATION_ID}:${SDRMAP_PASSWORD}"),\"gzip\":true,\"interval\":15,\"response\":false" "SDRMap" "https://sdrmap.org/"
-fi
-
-# Skydex (AIS):
-if [[ -n "$SKYDEX_FEEDER_KEY" ]]; then
-    add_http_feed "https://${SKYDEX_FEEDER_KEY}@skydex.online/api/ais/feed" '"gzip":true,"interval":15,"response":false' "Skydex" "https://skydex.online/feed"
-fi
-
-# ShippingExplorer:
-if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_UDP_PORT"; then SHIPPINGEXPLORER_UDP_PORT="144.76.54.111:$SHIPPINGEXPLORER_UDP_PORT"; fi
-    add_udp_feed "$SHIPPINGEXPLORER_UDP_PORT" "" "ShippingExplorer" "https://www.shippingexplorer.net/en/contact"
-fi
-if [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPPINGEXPLORER_TCP_PORT"; then SHIPPINGEXPLORER_TCP_PORT="178.162.215.175:$SHIPPINGEXPLORER_TCP_PORT"; fi
-    add_tcp_feed "$SHIPPINGEXPLORER_TCP_PORT" "" "ShippingExplorer" "https://www.shippingexplorer.net/en/contact"
-fi
-if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]] && [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both SHIPPINGEXPLORER_UDP_PORT and SHIPPINGEXPLORER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# ShipFinder:
-if [[ -n "$SHIPFINDER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPFINDER_UDP_PORT"; then SHIPFINDER_UDP_PORT="ais.shipfinder.co.uk:$SHIPFINDER_UDP_PORT"; fi
-    add_udp_feed "$SHIPFINDER_UDP_PORT"
-elif chk_enabled "$SHIPFINDER_SHAREDATA"; then
-    add_udp_feed "ais.shipfinder.co.uk:4001"
-fi
-if [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPFINDER_TCP_PORT"; then SHIPFINDER_TCP_PORT="178.162.215.175:$SHIPFINDER_TCP_PORT"; fi
-    add_tcp_feed "$SHIPFINDER_TCP_PORT" "" "ShipFinder" "https://shipfinder.co/"
-fi
-if [[ -n "$SHIPFINDER_UDP_PORT" ]] && [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both SHIPFINDER_UDP_PORT and SHIPFINDER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-if [[ -n "$SHIPFINDER_SHAREDATA" ]] && [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both SHIPFINDER_SHAREDATA and SHIPFINDER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# ShipXplorer UDP feed (can be used as an alternative for feeding with sxfeeder):
-if [[ -n "$SHIPXPLORER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$SHIPXPLORER_UDP_PORT"; then SHIPXPLORER_UDP_PORT="hub.shipxplorer.com:$SHIPXPLORER_UDP_PORT"; fi
-    add_udp_feed "$SHIPXPLORER_UDP_PORT"
-fi
-if [[ -n "${SX_SHARING_KEY}${SX_SERIAL_NUMBER}" && -n "$SHIPXPLORER_UDP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both [SHIPXPLORER_]SHARING_KEY/[SHIPXPLORER_]SERIAL_NUMBER and SHIPXPLORER_UDP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# Telltale:
-if [[ -n "$TELLTALE_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$TELLTALE_UDP_PORT"; then TELLTALE_UDP_PORT="ais.telltaleapp.ca:$TELLTALE_UDP_PORT"; fi
-    add_udp_feed "$TELLTALE_UDP_PORT" "" "Telltale" "https://telltaleapp.ca/stations/ais"
-fi
-
-# VesselFinder:
-if [[ -n "$VESSELFINDER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELFINDER_UDP_PORT"; then VESSELFINDER_UDP_PORT="ais.vesselfinder.com:$VESSELFINDER_UDP_PORT"; fi
-    add_udp_feed "$VESSELFINDER_UDP_PORT"
-fi
-if [[ -n "$VESSELFINDER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELFINDER_TCP_PORT"; then VESSELFINDER_TCP_PORT="178.162.215.175:$VESSELFINDER_TCP_PORT"; fi
-    add_tcp_feed "$VESSELFINDER_TCP_PORT" "" "VesselFinder" "https://www.vesselfinder.com/"
-fi
-if [[ -n "$VESSELFINDER_UDP_PORT" ]] && [[ -n "$VESSELFINDER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both VESSELFINDER_UDP_PORT and VESSELFINDER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
-fi
-
-# VesselTracker:
-if [[ -n "$VESSELTRACKER_UDP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELTRACKER_UDP_PORT"; then VESSELTRACKER_UDP_PORT="83.220.137.136:$VESSELTRACKER_UDP_PORT"; fi
-    add_udp_feed "$VESSELTRACKER_UDP_PORT" "" "VesselTracker" "https://www.vesseltracker.com/en/static/antenna-partner.html"
-fi
-if [[ -n "$VESSELTRACKER_TCP_PORT" ]]; then
-    if ! grep -q ":" <<< "$VESSELTRACKER_TCP_PORT"; then VESSELTRACKER_TCP_PORT="83.220.137.136:$VESSELTRACKER_TCP_PORT"; fi
-    add_tcp_feed "$VESSELTRACKER_TCP_PORT" "" "VesselTracker" "https://www.vesseltracker.com/en/static/antenna-partner.html"
-fi
-if [[ -n "$VESSELTRACKER_UDP_PORT" ]] && [[ -n "$VESSELTRACKER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both VESSELTRACKER_UDP_PORT and VESSELTRACKER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
+if [[ -n "$TCP_FEEDS" ]]
+then
+    readarray -d "," -t feedsarray <<< "$TCP_FEEDS"
+    for feeds in "${feedsarray[@]}"
+    do
+        feeds="${feeds//$'\n'/}"
+        if [[ -n "$feeds" ]]; then add_tcp_feed "$feeds"; fi
+    done
 fi
 
 # Local feeds for sxfeeder (added when ShipXplorer is configured), or for HealthCheck purposes:

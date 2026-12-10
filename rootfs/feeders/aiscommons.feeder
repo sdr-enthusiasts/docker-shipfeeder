@@ -1,0 +1,11 @@
+FEEDER_WEBSITE='AIS Commons'
+FEEDER_LINK='https://aiscommons.org/'
+FEEDER_HOSTS='ingest.aiscommons.org'
+
+# AIS Commons: assigned UDP port per registered station (JSON_NMEA), or the open port without an account (plain NMEA)
+if [[ -n "$AISCOMMONS_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$AISCOMMONS_UDP_PORT"; then AISCOMMONS_UDP_PORT="ingest.aiscommons.org:$AISCOMMONS_UDP_PORT"; fi
+    add_udp_feed "$AISCOMMONS_UDP_PORT" "\"msgformat\":\"JSON_NMEA\""
+elif chk_enabled "$AISCOMMONS_SHAREDATA"; then
+    add_udp_feed "ingest.aiscommons.org:10110"
+fi

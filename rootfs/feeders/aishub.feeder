@@ -1,0 +1,16 @@
+FEEDER_WEBSITE='AISHub'
+FEEDER_LINK='https://www.aishub.net/'
+FEEDER_HOSTS='data.aishub.net'
+
+# AISHub:
+if [[ -n "$AISHUB_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$AISHUB_UDP_PORT"; then AISHUB_UDP_PORT="data.aishub.net:$AISHUB_UDP_PORT"; fi
+    add_udp_feed "$AISHUB_UDP_PORT"
+fi
+if [[ -n "$AISHUB_TCP_PORT" ]]; then
+    if ! grep -q ":" <<< "$AISHUB_TCP_PORT"; then AISHUB_TCP_PORT="data.aishub.net:$AISHUB_TCP_PORT"; fi
+    add_tcp_feed "$AISHUB_TCP_PORT"
+fi
+if [[ -n "$AISHUB_UDP_PORT" ]] && [[ -n "$AISHUB_TCP_PORT" ]]; then
+    "${s6wrap[@]}" echo "[WARNING] Both AISHUB_UDP_PORT and AISHUB_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
+fi

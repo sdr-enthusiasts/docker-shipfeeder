@@ -1,0 +1,9 @@
+FEEDER_WEBSITE='Telltale'
+FEEDER_LINK='https://telltaleapp.ca/stations/ais'
+FEEDER_HOSTS='ais.telltaleapp.ca'
+
+# Telltale:
+if [[ -n "$TELLTALE_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$TELLTALE_UDP_PORT"; then TELLTALE_UDP_PORT="ais.telltaleapp.ca:$TELLTALE_UDP_PORT"; fi
+    add_udp_feed "$TELLTALE_UDP_PORT" "" "Telltale" "https://telltaleapp.ca/stations/ais"
+fi

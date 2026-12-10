@@ -1,0 +1,10 @@
+FEEDER_WEBSITE='Pelyr'
+FEEDER_LINK='https://pelyr.com/'
+FEEDER_HOSTS='udp.pelyr.com ingest.pelyr.com'
+
+# Pelyr: prefer HTTPS when both credentials are configured; use UDP only as a fallback.
+if [[ -n "$PELYR_STATION_ID" && -n "$PELYR_FEEDER_KEY" ]]; then
+    add_http_feed "https://ingest.pelyr.com/v1/aiscatcher" "\"userpwd\":$(jstr "${PELYR_STATION_ID}:${PELYR_FEEDER_KEY}"),\"interval\":30,\"gzip\":true,\"protocol\":\"MINIMAL\",\"response\":false" "Pelyr" "https://pelyr.com/"
+elif [[ -n "$PELYR_UDP_PORT" ]]; then
+    add_udp_feed "udp.pelyr.com:${PELYR_UDP_PORT}" "\"msgformat\":\"JSON_NMEA\""
+fi

@@ -1,0 +1,8 @@
+FEEDER_WEBSITE='Skydex'
+FEEDER_LINK='https://skydex.online/'
+FEEDER_HOSTS='skydex.online'
+
+# Skydex (AIS):
+if [[ -n "$SKYDEX_FEEDER_KEY" ]]; then
+    add_http_feed "https://${SKYDEX_FEEDER_KEY}@skydex.online/api/ais/feed" '"gzip":true,"interval":15,"response":false' "Skydex" "https://skydex.online/feed"
+fi

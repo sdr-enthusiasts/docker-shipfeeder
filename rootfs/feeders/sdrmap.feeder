@@ -1,0 +1,8 @@
+FEEDER_WEBSITE='SDRMap'
+FEEDER_LINK='https://sdrmap.org/'
+FEEDER_HOSTS='ais.feed.sdrmap.org'
+
+# SDRMap:
+if [[ -n "${SDRMAP_PASSWORD:+$SDRMAP_STATION_ID}" ]]; then
+    add_http_feed "https://ais.feed.sdrmap.org/" "\"userpwd\":$(jstr "${SDRMAP_STATION_ID}:${SDRMAP_PASSWORD}"),\"gzip\":true,\"interval\":15,\"response\":false" "SDRMap" "https://sdrmap.org/"
+fi

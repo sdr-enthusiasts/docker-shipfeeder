@@ -1,0 +1,15 @@
+FEEDER_WEBSITE='AIS Trail'
+FEEDER_LINK='https://aistrail.com/'
+FEEDER_HOSTS='feed.aistrail.com api.aistrail.com'
+
+# AIS Trail:
+if [[ -n "$AISTRAIL_FEEDER_KEY" ]]; then
+    add_http_feed "https://api.aistrail.com/feed" "\"userpwd\":$(jstr "station:${AISTRAIL_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false" "AIS Trail" "https://aistrail.com/"
+fi
+if [[ -n "$AISTRAIL_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$AISTRAIL_UDP_PORT"; then AISTRAIL_UDP_PORT="feed.aistrail.com:$AISTRAIL_UDP_PORT"; fi
+    add_udp_feed "$AISTRAIL_UDP_PORT"
+fi
+if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then
+    "${s6wrap[@]}" echo "[WARNING] Both AISTRAIL_FEEDER_KEY and AISTRAIL_UDP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
+fi

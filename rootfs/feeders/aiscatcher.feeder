@@ -1,0 +1,10 @@
+FEEDER_WEBSITE='AIS-Catcher'
+FEEDER_LINK='https://aiscatcher.org/'
+FEEDER_HOSTS=''
+
+# AIS-Catcher (community feed sharing):
+sharing_json=""
+if [[ -n "$AISCATCHER_FEEDER_KEY" ]] || chk_enabled "$AISCATCHER_SHAREDATA"; then
+    sharing_json="\"sharing\":true"
+    if [[ -n "$AISCATCHER_FEEDER_KEY" ]]; then sharing_json+=",\"sharing_key\":$(jstr "$AISCATCHER_FEEDER_KEY")"; fi
+fi

@@ -1,0 +1,8 @@
+FEEDER_WEBSITE='APRS.fi'
+FEEDER_LINK='http://aprs.fi/'
+FEEDER_HOSTS='aprs.fi'
+
+# aprs.fi:
+if [[ -n "${APRSFI_FEEDER_KEY:+$APRSFI_STATION_ID}" ]]; then
+    add_http_feed "http://aprs.fi/jsonais/post/${APRSFI_FEEDER_KEY}" "\"id\":$(jstr "$APRSFI_STATION_ID"),\"protocol\":\"aprs\",\"interval\":30,\"response\":false" "APRS.fi" "http://aprs.fi/"
+fi

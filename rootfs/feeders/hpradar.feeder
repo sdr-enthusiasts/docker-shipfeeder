@@ -1,0 +1,16 @@
+FEEDER_WEBSITE='HPRadar'
+FEEDER_LINK='https://hpradar.com/'
+FEEDER_HOSTS='aisfeed.hpradar.com'
+
+# HPRadar:
+if [[ -n "$HPRADAR_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$HPRADAR_UDP_PORT"; then HPRADAR_UDP_PORT="aisfeed.hpradar.com:$HPRADAR_UDP_PORT"; fi
+    add_udp_feed "$HPRADAR_UDP_PORT" "\"msgformat\":\"JSON_NMEA\""
+fi
+if [[ -n "$HPRADAR_TCP_PORT" ]]; then
+    if ! grep -q ":" <<< "$HPRADAR_TCP_PORT"; then HPRADAR_TCP_PORT="aisfeed.hpradar.com:$HPRADAR_TCP_PORT"; fi
+    add_tcp_feed "$HPRADAR_TCP_PORT"
+fi
+if [[ -n "$HPRADAR_UDP_PORT" ]] && [[ -n "$HPRADAR_TCP_PORT" ]]; then
+    "${s6wrap[@]}" echo "[WARNING] Both HPRADAR_UDP_PORT and HPRADAR_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
+fi

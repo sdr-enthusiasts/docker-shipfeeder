@@ -1,0 +1,12 @@
+FEEDER_WEBSITE='RadarVirtuel'
+FEEDER_LINK='https://ais.adsbnetwork.com/'
+FEEDER_HOSTS='ais.adsbnetwork.com'
+
+# ADSBNetwork / RadarVirtuel:
+if [[ -n "${RADARVIRTUEL_STATION_ID}" ]]; then
+    if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
+        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
+    else
+        add_http_feed "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"interval\":30,\"response\":false" "RadarVirtuel" "https://ais.adsbnetwork.com/"
+    fi
+fi

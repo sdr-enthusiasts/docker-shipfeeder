@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2034
+# shellcheck disable=SC2034,SC2016
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jbool_enabled() {/p' "$script")"
 chk_enabled() { case "${1,,}" in true|yes|on|1|enabled) return 0 ;; *) return 1 ;; esac; }
+chk_disabled() { case "${1,,}" in false|no|off|0|disabled) return 0 ;; *) return 1 ;; esac; }
 check_feed_target() { return 0; }
 connection_metadata() { printf '"description":"test","link":"https://example.com/"'; }
-eval "$(sed -n '/^add_udp_feed() {/,/^# Interpret additional feed targets/p' "$script")"
+eval "$(sed -n '/^add_udp_feed() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
 output_filter_fields=''
 server_json=''
 
@@ -23,6 +24,7 @@ jq -e '. == {"unique":true}' <<< "{$output_filter_fields}" >/dev/null
 
 DISABLE_WEBSITE='' SITESHOW='' DISABLE_GEOJSON='' DISABLE_SHIPSJSON_COMPRESS='' BACKUP_INTERVAL='' STATION_HISTORY=''
 PROMETHEUS_ENABLE='' STATION_NAME='' STATION_LINK='' FEEDER_LAT='' FEEDER_LONG='' DISABLE_SHOWLASTMSG='' REALTIME=''
+AISCATCHER_API='' AISCATCHER_MCP=''
 # shellcheck disable=SC2016
 viewer_block="$(sed -n '/^if ! chk_enabled "${DISABLE_WEBSITE}"; then/,/^# extra_cli_args/p' "$script")"
 eval "$viewer_block"

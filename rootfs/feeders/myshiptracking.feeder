@@ -1,0 +1,17 @@
+FEEDER_WEBSITE='MyShipTracking'
+FEEDER_LINK='https://www.myshiptracking.com/help-center/contributors/add-your-station'
+FEEDER_HOSTS=''
+
+# MyShipTracking:
+MYSHIPTRACKING_UDP_PORT="${MYSHIPTRACKING_UDP_PORT:-$MYSHIPTRACKER_UDP_PORT}" # bug fix - originally wrote wrongly MYSHIPTRACKER_UDP_PORT, now we need to keep this for backward compatibility
+if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$MYSHIPTRACKING_UDP_PORT"; then MYSHIPTRACKING_UDP_PORT="178.162.215.175:$MYSHIPTRACKING_UDP_PORT"; fi
+    add_udp_feed "$MYSHIPTRACKING_UDP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
+fi
+if [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
+    if ! grep -q ":" <<< "$MYSHIPTRACKING_TCP_PORT"; then MYSHIPTRACKING_TCP_PORT="178.162.215.175:$MYSHIPTRACKING_TCP_PORT"; fi
+    add_tcp_feed "$MYSHIPTRACKING_TCP_PORT" "" "MyShipTracking" "https://www.myshiptracking.com/help-center/contributors/add-your-station"
+fi
+if [[ -n "$MYSHIPTRACKING_UDP_PORT" ]] && [[ -n "$MYSHIPTRACKING_TCP_PORT" ]]; then
+    "${s6wrap[@]}" echo "[WARNING] Both MYSHIPTRACKING_UDP_PORT and MYSHIPTRACKING_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
+fi

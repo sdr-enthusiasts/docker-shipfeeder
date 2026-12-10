@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2034
+# shellcheck disable=SC2034,SC2016
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -7,7 +7,7 @@ script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 check_feed_target() { return 0; }
 connection_metadata() { printf '"description":"Feed","link":"https://example.com/"'; }
-eval "$(sed -n '/^add_udp_feed() {/,/^# Interpret additional feed targets/p' "$script")"
+eval "$(sed -n '/^add_udp_feed() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
 
 function /usr/local/bin/AIS-catcher() {
     local protocol="$1" host="$2" port="$3"
@@ -40,12 +40,12 @@ udp_outputs=() tcp_outputs=()
 UDP_FEEDS='10.0.0.107:9988 JSON on,127.0.0.1:10111,'
 TCP_FEEDS='127.0.0.1:9988 MSGFORMAT JSON_NMEA,'
 # shellcheck disable=SC2016
-eval "$(sed -n '/^# Interpret additional feed targets/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
+eval "$(sed -n '/^# Interpret additional feed targets/,/^# Local feeds for sxfeeder/p' "$script" | sed '$d')"
 [[ ${#udp_outputs[@]} -eq 2 && ${#tcp_outputs[@]} -eq 1 ]]
 
 udp_outputs=()
 AISFRIENDS_UDP_PORT='9988 JSON on' AISFRIENDS_TCP_PORT=''
-eval "$(sed -n '/^# AIS Friends:/,/^# AISHub:/p' "$script")"
+source "$repo_dir/rootfs/feeders/aisfriends.feeder"
 jq -e '.host == "ais.aisfriends.com" and .port == 9988 and .json == "on" and .unique == true' <<< "${udp_outputs[0]}" >/dev/null
 
 for invalid in '127.0.0.1:0' '127.0.0.1:65536' '127.0.0.1:notaport' '127.0.0.1:9999 INVALID on'; do
