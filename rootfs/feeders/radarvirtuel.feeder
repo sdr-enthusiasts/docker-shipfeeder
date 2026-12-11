@@ -12,8 +12,8 @@ FEEDER_HTML_URL="http://${FEEDER_HTML_HOST}:3002/ingester/insert/lourd"
 # ADSBNetwork / RadarVirtuel:
 if [[ -n "${RADARVIRTUEL_STATION_ID}" ]]; then
     if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
-        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"interval\":30,\"response\":false"
+        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"gzip\":true,\"interval\":30,\"response\":false"
     else
-        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"interval\":30,\"response\":false"
+        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"gzip\":true,\"interval\":30,\"response\":false"
     fi
 fi
