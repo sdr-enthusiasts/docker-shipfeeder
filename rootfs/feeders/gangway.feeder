@@ -1,13 +1,19 @@
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Gangway AIS'
 FEEDER_LINK='https://gangwayais.com/ais/feed/'
-FEEDER_UDP_HOST='gangwayais.com'
-FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST ais.gangway.app"
+FEEDER_UDP_HOST='ais.gangway.app'
+FEEDER_HTML_HOST="$FEEDER_UDP_HOST"
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST gangwayais.com"
 
-# Gangway AIS: fixed UDP destination, no key or assigned port
-if chk_enabled "$GANGWAY_SHAREDATA"; then
-    add_udp_feed "${FEEDER_UDP_HOST}:10110"
+# Gangway AIS: prefer HTTP, then a dedicated UDP port, then the shared UDP port.
+if [[ -n "$GANGWAY_FEEDER_KEY" ]]; then
+    add_http_feed "https://${FEEDER_HTML_HOST}/api/ingest?key=${GANGWAY_FEEDER_KEY}" '"interval":30,"gzip":true,"response":false'
+elif [[ -n "$GANGWAY_UDP_PORT" ]]; then
+    add_udp_feed "${FEEDER_UDP_HOST}:${GANGWAY_UDP_PORT}"
+elif chk_enabled "$GANGWAY_SHAREDATA"; then
+    add_udp_feed 'gangwayais.com:10110'
 fi
