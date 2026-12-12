@@ -14,6 +14,8 @@
 ^https://ingest\.pelyr\.com/v1/aiscatcher
 ^http://boatbeaconapp\.com:5322
 ^http://aisfeed\.hpradar\.com
+^https://ais\.gangway\.app/api/ingest
+^https://ulsterradar\.com/api/ais_ingest.php
 
 # Marine Receiver Network registration page: refuses connections as of
 # 2026-11-15. Kept in the README; re-check and remove this entry later.

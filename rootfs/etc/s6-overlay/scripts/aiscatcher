@@ -224,6 +224,8 @@ add_network_feed() {
     output="$(jq -cn --argjson feed "$generated" --argjson metadata "{$metadata}" --argjson filters "{$output_filter_fields}" --argjson port "$((10#$port))" '$feed + $metadata + $filters | .port = $port')" || exit 1
     if [[ "$protocol" == udp ]]; then udp_outputs+=("$output"); else tcp_outputs+=("$output"); fi
 }
+# Called from the sourced /feeders/*.feeder snippets.
+# shellcheck disable=SC2329
 add_http_feed() {
     local url="$1" extra="${2:-}" metadata
     check_feed_target http "$url" || return 0
