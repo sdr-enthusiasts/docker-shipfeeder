@@ -16,16 +16,26 @@ FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 # OPENWATERS_STATION_ID optionally registers a display name for the station on the Open Waters map.
 if [[ -n "$OPENWATERS_FEEDER_KEY" ]] || chk_enabled "$OPENWATERS_SHAREDATA"; then
     OPENWATERS_URL="${OPENWATERS_URL:-https://${FEEDER_HTML_HOST}}"
+    # Tell Open Waters which software and image version this station runs. The token request sends it as
+    # the User-Agent. AIS-catcher sends no User-Agent on the MQTT feed, so the feed carries it as the MQTT
+    # client id. Open Waters identifies a station by its token and never by the client id, so stations on
+    # the same image can share one. An image without a version sends the bare name and no client id.
+    ow_version="$(head -n1 /.CONTAINER_VERSION 2>/dev/null | tr -c 'A-Za-z0-9._\n-' '-')"
+    ow_version="${ow_version:0:40}"
+    ow_product="docker-shipfeeder${ow_version:+/$ow_version}"
+    ow_user_agent="${ow_product} (https://github.com/sdr-enthusiasts/docker-shipfeeder)"
+    ow_mqtt_fields='"msgformat":"NMEA"'
+    [[ -n "$ow_version" ]] && ow_mqtt_fields+=",\"client_id\":$(jstr "$ow_product")"
     openwaters_token=""
     if [[ -n "$OPENWATERS_FEEDER_KEY" ]]; then
         # explicit key takes precedence over any stored or newly minted token:
         openwaters_token="$OPENWATERS_FEEDER_KEY"
         # persist it for future runs (best effort; the helper handles its own logging):
-        /scripts/openwaters-get-token "$OPENWATERS_URL" >/dev/null || true
+        /scripts/openwaters-get-token "$OPENWATERS_URL" "" "$ow_user_agent" >/dev/null || true
     else
         # The helper logs via s6wrap (which mixes into its stdout); the bare token is always the last line on success:
         ow_helper_rc=0
-        ow_helper_out="$(/scripts/openwaters-get-token "$OPENWATERS_URL")" || ow_helper_rc=$?
+        ow_helper_out="$(/scripts/openwaters-get-token "$OPENWATERS_URL" "" "$ow_user_agent")" || ow_helper_rc=$?
         if [[ "$ow_helper_rc" -eq 0 ]]; then
             openwaters_token="${ow_helper_out##*$'\n'}"
             ow_helper_out="$(head -n -1 <<< "$ow_helper_out")"
@@ -41,7 +51,7 @@ if [[ -n "$OPENWATERS_FEEDER_KEY" ]] || chk_enabled "$OPENWATERS_SHAREDATA"; the
         ow_hostport="${OPENWATERS_URL#*://}"; ow_hostport="${ow_hostport%%/*}"
         if [[ "$OPENWATERS_URL" == https://* ]]; then ow_scheme="wssmqtt"; ow_port="443"; else ow_scheme="wsmqtt"; ow_port="80"; fi
         if ! grep -q ":" <<< "$ow_hostport"; then ow_hostport="${ow_hostport}:${ow_port}"; fi
-        add_mqtt_feed "${ow_scheme}://x:${openwaters_token}@${ow_hostport}/v1/stream" '"msgformat":"NMEA"'
+        add_mqtt_feed "${ow_scheme}://x:${openwaters_token}@${ow_hostport}/v1/stream" "$ow_mqtt_fields"
     else
         "${s6wrap[@]}" echo "[WARNING] Open Waters: could not obtain a station token; feeding anonymously over UDP instead"
         add_udp_feed "${OPENWATERS_UDP_HOST:-${FEEDER_UDP_HOST}}:${OPENWATERS_UDP_PORT:-10110}"

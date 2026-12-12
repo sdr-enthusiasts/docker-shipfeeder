@@ -21,7 +21,7 @@
 # Credentials and the registered name are kept in a single file, /data/openwater-creds,
 # with simple "key=value" lines so it can be moved between deployments.
 #
-# Usage: openwaters-get-token [server-url] [creds-file]
+# Usage: openwaters-get-token [server-url] [creds-file] [user-agent]
 #   Prints the token as the last (bare) line on stdout and returns 0 on success.
 #   On failure, prints a short reason on stderr and returns 1.
 #   - A stored token is reused as long as it is valid; a fresh mint only happens when
@@ -35,6 +35,7 @@ source /scripts/common
 OPENWATERS_URL="${1:-https://ais.openwaters.io}"
 CREDS_FILE="${2:-/data/openwater-creds}"
 STATION_NAME="${OPENWATERS_STATION_ID:-}"
+USER_AGENT="${3:-docker-shipfeeder}" # the Open Waters feeder passes the image version with it
 
 creds_get() { sed -n "s/^$2=//p" "$1" 2>/dev/null | head -n1; }
 creds_set() { # creds_set <file> <key> <value> : replace-or-append a key=value line
@@ -135,7 +136,7 @@ fi
 
 ow_body="{\"pubkey\":\"${ow_pub}\",\"ts\":${ow_ts},\"sig\":\"${ow_sig}\"}"
 [[ -n "$STATION_NAME" ]] && ow_body="{\"pubkey\":\"${ow_pub}\",\"ts\":${ow_ts},\"name\":$(jq -Rn --arg v "$STATION_NAME" '$v'),\"sig\":\"${ow_sig}\"}"
-ow_resp="$(curl --fail-with-body -sS -m 20 -X POST "${OPENWATERS_URL}/v1/keys" -H 'Content-Type: application/json' -d "$ow_body" 2>&1)" || true
+ow_resp="$(curl --fail-with-body -sS -m 20 -A "$USER_AGENT" -X POST "${OPENWATERS_URL}/v1/keys" -H 'Content-Type: application/json' -d "$ow_body" 2>&1)" || true
 ow_token="$(jq -r '.token // empty' <<< "$ow_resp" 2>/dev/null)" || true
 
 # A refused name never blocks the token; report why:
