@@ -119,6 +119,8 @@ services:
       - APRSFI_FEEDER_KEY=${APRSFI_FEEDER_KEY}
       - BOATBEACON_SHAREDATA=${BOATBEACON_SHAREDATA}
       - GANGWAY_SHAREDATA=${GANGWAY_SHAREDATA}
+      - GANGWAY_UDP_PORT=${GANGWAY_UDP_PORT}
+      - GANGWAY_FEEDER_KEY=${GANGWAY_FEEDER_KEY}
       - HPRADAR_UDP_PORT=${HPRADAR_UDP_PORT}
       - MARINETRAFFIC_UDP_PORT=${MARINETRAFFIC_UDP_PORT}
       - MYSHIPTRACKING_UDP_PORT=${MYSHIPTRACKING_UDP_PORT}
@@ -134,6 +136,8 @@ services:
       - SHIPXPLORER_SHARING_KEY=${SHIPXPLORER_SHARING_KEY}
       - SHIPXPLORER_SERIAL_NUMBER=${SHIPXPLORER_SERIAL_NUMBER}
       - TELLTALE_UDP_PORT=${TELLTALE_UDP_PORT}
+      - ULSTERRADAR_STATION_ID=${ULSTERRADAR_STATION_ID}
+      - ULSTERRADAR_FEEDER_KEY=${ULSTERRADAR_FEEDER_KEY}
       - VESSELFINDER_UDP_PORT=${VESSELFINDER_UDP_PORT}
       - VESSELTRACKER_UDP_PORT=${VESSELTRACKER_UDP_PORT}
       - UDP_FEEDS=${SX_UDP_FEEDS}
@@ -190,6 +194,8 @@ APRSFI_FEEDER_KEY=xxxxxxx
 APRSFI_STATION_ID=MYCALL
 BOATBEACON_SHAREDATA=true
 GANGWAY_SHAREDATA=true
+GANGWAY_UDP_PORT=
+GANGWAY_FEEDER_KEY=
 HPRADAR_UDP_PORT=xxxxx
 MARINETRAFFIC_UDP_PORT=xxxxx
 MYSHIPTRACKING_UDP_PORT=xxxxx
@@ -205,6 +211,8 @@ SHIPPINGEXPLORER_UDP_PORT=xxxxx
 SHIPXPLORER_SHARING_KEY=xxxxxxxxxxxxxxxxxxx
 SHIPXPLORER_SERIAL_NUMBER=SXTRPI00xxxx
 TELLTALE_UDP_PORT=xxxxx
+ULSTERRADAR_STATION_ID=
+ULSTERRADAR_FEEDER_KEY=
 VESSELFINDER_UDP_PORT=xxxxx
 VESSELTRACKER_UDP_PORT=xxxxx
 ```
@@ -347,7 +355,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | [AISSeaStats](https://github.com/Crchlnn/AISSeaStats/) | `AISSEASTATS_FEEDER_KEY`<br/>`AISSEASTATS_URL` | `http://ais-app-1` | HTTP | Set the feeder key from your AISSeaStats installation and set `STATION_NAME` for the station ID. `AISSEASTATS_URL` defines the target container and port (for example, <http://ais-app-1:8080>); the default works when AISSeaStats is set up according to its instructions on the same Docker network as ShipFeeder. |
  | [APRS.fi](http://APRS.fi) | `APRSFI_FEEDER_KEY`<br>`APRSFI_STATION_ID` | [http://aprs.fi/jsonais/post/$APRS_FEEDER_KEY](http://aprs.fi/jsonais/post/$APRS_FEEDER_KEY) | HTTP | Get AIS Password (`APRSFI_FEEDER_KEY`) at [https://aprs.fi/?c=account](https://aprs.fi/?c=account). Use your Ham Radio callsign for `APRSFI_STATION_ID`. Both fields are mandatory. |
  | BoatBeacon (aka Pocket Mariner) | `BOATBEACON_SHAREDATA=true` or<br/> `BOATBEACON_UDP_PORT` or<br/> `BOATBEACON_TCP_PORT` | [boatbeaconapp.com:5322](http://boatbeaconapp.com:5322) | UDP / TCP | [https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/](https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/) - set `BOATBEACON_SHAREDATA=true` to feed without any key or assigned port, or set your assigned UDP or TCP port in the respective parameter |
- | Gangway AIS | `GANGWAY_SHAREDATA=true` | [gangwayais.com:10110](https://gangwayais.com/stations/feed-us/) | UDP | Get your station's own port on the [feed page](https://gangwayais.com/ais/feed/), then add it to `UDP_FEEDS`. You get a private station page with history, uptime and the vessels only you heard. A station that keeps sending can earn a station plan with a station data key for your own non-commercial use, see the [stations page](https://gangwayais.com/stations/). `GANGWAY_SHAREDATA=true` still sends to the shared port, without a station of your own. [Station Agreement](https://gangwayais.com/legal/station/). |
+ | Gangway AIS | `GANGWAY_FEEDER_KEY` or<br/>`GANGWAY_UDP_PORT` or<br/>`GANGWAY_SHAREDATA=true` | [https://ais.gangway.app/api/ingest](https://ais.gangway.app/api/ingest) or<br/>ais.gangway.app / gangwayais.com:10110 | HTTPS / UDP | Register at [https://gangwayais.com/ais/feed/](https://gangwayais.com/ais/feed/). Use the feeder key for HTTPS (`https://ais.gangway.app/api/ingest?key=...`), the dedicated UDP port for UDP, or `GANGWAY_SHAREDATA=true` for the shared port. When multiple options are set, HTTPS takes precedence over dedicated UDP, which takes precedence over shared UDP. HTTP sends gzip-compressed AIS-catcher JSON every 30 seconds. [Station Agreement](https://gangwayais.com/legal/station/). |
  | HPRadar | `HPRADAR_UDP_PORT` | [aisfeed.hpradar.com](http://aisfeed.hpradar.com) | UDP | |
  | MarineTraffic | `MARINETRAFFIC_UDP_PORT` or<br/>`MARINETRAFFIC_TCP_PORT` | 5.9.207.224 | UDP / TCP | [https://www.marinetraffic.com/en/join-us/cover-your-area](https://www.marinetraffic.com/en/join-us/cover-your-area) Please use either the UDP option or the TCP option as instructed by MarineTraffic, but don't use both! |
  | MLAT.uk | `MLATUK_SHAREDATA=true` | feed.mlat.uk:50001 | UDP | [https://shipfinder.co/about/coverage/](https://www.mlat.uk/contribute#ais) |
@@ -362,6 +370,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | ShipXplorer | `SHIPXPLORER_SHARING_KEY` or `SHARING_KEY` (legacy)<br>`SHIPXPLORER_SERIAL_NUMBER` or `SERIAL_NUMBER` (legacy) | | Other | See [Obtaining a ShipXplorer Sharing Key](#obtaining-a-shipxplorer-sharing-key) |
  | ShipXplorer (alt. config with UDP) | `SHIPXPLORER_UDP_PORT` | hub.shipxplorer.com | UDP | Alternative way to feed ShipXplorer via UDP instead of via a Sharing Key. Please use one or the other, but not both! Sign up at [https://www.shipxplorer.com/addcoverage](https://www.shipxplorer.com/addcoverage) and select "I want to share with: NMEA over UDP" |
  | Telltale | `TELLTALE_UDP_PORT` | [ais.telltaleapp.ca](https://telltaleapp.ca) | UDP | Sailing race tracker. Sign in at [https://telltaleapp.ca/stations/ais](https://telltaleapp.ca/stations/ais), add a station, and use the UDP port it gives you |
+ | UlsterRadar | `ULSTERRADAR_STATION_ID` and<br/>`ULSTERRADAR_FEEDER_KEY` | [https://ulsterradar.com/api/ais_ingest.php](https://ulsterradar.com/api/ais_ingest.php) | HTTPS | Sign up at [https://ulsterradar.com/add-ais](https://ulsterradar.com/add-ais). Enter the station ID and feeder key from the signup confirmation. ShipFeeder sends AIS-catcher decoded JSON every 30 seconds over HTTPS with gzip compression. |
  | VesselFinder | `VESSELFINDER_UDP_PORT` or<br/>`VESSELFINDER_TCP_PORT` | [ais.vesselfinder.com](http://ais.vesselfinder.com) | UDP / TCP | [https://stations.vesselfinder.com/become-partner](https://stations.vesselfinder.com/become-partner) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Do not use both! |
  | VesselTracker | `VESSELTRACKER_UDP_PORT` or<br/>`VESSELTRACKER_TCP_PORT` | 83.220.137.136 | UDP or TCP | [https://www.vesseltracker.com/en/static/antenna-partner.html](https://www.vesseltracker.com/en/static/antenna-partner.html) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company |
 
