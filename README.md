@@ -129,6 +129,7 @@ services:
       - OPENWATERS_STATION_ID=${OPENWATERS_STATION_ID}
       - RADARVIRTUEL_FEEDER_KEY=${RADARVIRTUEL_FEEDER_KEY}
       - RADARVIRTUEL_STATION_ID=${RADARVIRTUEL_STATION_ID}
+      - SANNETWORK_TCP_PORT=${SANNETWORK_TCP_PORT}
       - SDRMAP_STATION_ID=${SDRMAP_STATION_ID}
       - SDRMAP_PASSWORD=${SDRMAP_PASSWORD}
       - SHIPFINDER_SHAREDATA=${SHIPFINDER_SHAREDATA}
@@ -204,6 +205,7 @@ OPENWATERS_FEEDER_KEY=
 OPENWATERS_STATION_ID=My Station
 RADARVIRTUEL_FEEDER_KEY=xxxxxxxxx
 RADARVIRTUEL_STATION_ID=xx
+SANNETWORK_TCP_PORT=
 SDRMAP_STATION_ID=xxxxxx
 SDRMAP_PASSWORD=xxxxxx
 SHIPFINDER_SHAREDATA=true
@@ -365,6 +367,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | Pelyr | `PELYR_STATION_ID` and<br/>`PELYR_FEEDER_KEY` or<br/>`PELYR_UDP_PORT` | [https://ingest.pelyr.com/v1/aiscatcher](https://ingest.pelyr.com/v1/aiscatcher) or<br/>`udp.pelyr.com` | HTTPS / UDP | Register your station at [Pelyr](https://dashboard.pelyr.com/). Set both `PELYR_STATION_ID` and `PELYR_FEEDER_KEY` to feed over HTTPS (preferred), or set `PELYR_UDP_PORT` to your assigned UDP port. When both methods are configured, HTTPS is used and UDP is not added. |
  | SDRMap | `SDRMAP_STATION_ID`<br />`SDRMAP_PASSWORD` | [https://ais.feed.sdrmap.org/](https://ais.feed.sdrmap.org/) | HTTP | See here for instructions to get your STATION_ID and PASSWORD: <https://github.com/sdrmap/docs/wiki/2.1-Feeding#request-api-credentials> |
  | [Skydex](https://skydex.online/) | `SKYDEX_FEEDER_KEY` | [https://skydex.online/api/ais/feed](https://skydex.online/api/ais/feed) | HTTP | Get a station key at <https://skydex.online/feed> (choose AIS). ShipFeeder sends it as a Bearer token over HTTPS with gzip and a 15-second interval. HTTP only; UDP is not configured. |
+ | [SanNetwork](https://www.sannetwork.net/) | `SANNETWORK_TCP_PORT` | ingest.sannetwork.net | TCP | Register an AIS receiver at [SanNetwork](https://www.sannetwork.net/) and set `SANNETWORK_TCP_PORT` to the TCP port assigned to that receiver. ShipFeeder sends the standard AIS stream over TCP. |
  | ShipFinder | `SHIPFINDER_SHAREDATA=true` | [ais.shipfinder.co.uk:4001](http://ais.shipfinder.co.uk:4001/) | UDP | [https://shipfinder.co/about/coverage/](https://shipfinder.co/about/coverage/) |
  | ShippingExplorer | `SHIPPINGEXPLORER_UDP_PORT` or<br/>`SHIPPINGEXPLORER_TCP_PORT` | 144.76.54.111 | UDP or TCP | Request UDP port at [https://www.shippingexplorer.net/en/contact](https://www.shippingexplorer.net/en/contact) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Do not use both! |
  | ShipXplorer | `SHIPXPLORER_SHARING_KEY` or `SHARING_KEY` (legacy)<br>`SHIPXPLORER_SERIAL_NUMBER` or `SERIAL_NUMBER` (legacy) | | Other | See [Obtaining a ShipXplorer Sharing Key](#obtaining-a-shipxplorer-sharing-key) |

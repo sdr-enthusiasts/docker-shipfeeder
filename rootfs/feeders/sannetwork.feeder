@@ -1,0 +1,14 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_TCP_HOST: Default TCP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+FEEDER_WEBSITE='SanNetwork'
+FEEDER_LINK='https://www.sannetwork.net/'
+configure_feeder_host FEEDER_TCP_HOST SANNETWORK_TCP_HOST SANNETWORK_TCP_PORT 'ingest.sannetwork.net'
+FEEDER_METADATA_HOSTS="$FEEDER_TCP_HOST"
+
+# SanNetwork: use the TCP port assigned when registering an AIS receiver.
+if [[ -n "$SANNETWORK_TCP_PORT" ]]; then
+    if ! grep -q ":" <<< "$SANNETWORK_TCP_PORT"; then SANNETWORK_TCP_PORT="${FEEDER_TCP_HOST}:$SANNETWORK_TCP_PORT"; fi
+    add_tcp_feed "$SANNETWORK_TCP_PORT"
+fi
