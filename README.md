@@ -373,7 +373,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | ADSB-Network (RadarVirtuel) | `RADARVIRTUEL_STATION_ID` | https://ais.adsbnetwork.com/ingester/insert/lourd | HTTP | Use your station ID from your RadarVirtuel ADSB deployment for `RADARVIRTUEL_STATION_ID`. If you don't have a RadarVirtuel ADSB deployment, then Email <support@adsbnetwork.com> with your request to join. If you receive an `ais-catcher` string like this: `-H http://ais.adsbnetwork.com/ingester/insert/lourd ID ABCD1 INTERVAL 15 LAT llll LON oooo RESPONSE off`, then simply set `RADARVIRTUEL_STATION_ID` to `ABCD1` and ignore the rest |
  | ADSBItalia | `ADSBITALIA_STATION_ID` | [https://adsbitalia.it/api/ais](https://adsbitalia.it/api/ais) | HTTP | No signup needed. `ADSBITALIA_STATION_ID` is a self-chosen station name. Map: [adsbitalia.it/marine](https://adsbitalia.it/marine/) |
  | Airframes | `AIRFRAMES_STATION_ID` | [http://feed.airframes.io:5599](http://feed.airframes.io:5599) | HTTP | No signup needed. `AIRFRAMES_STATION_ID` is a self-chosen ID that has the form of `II-STATIONNAME-AIS`, where `II` are the initials of the owner's name, and `STATIONNAME` is a self-chosen station name (A-Z, 0-9 only please) |
- | AIS-Catcher | `AISCATCHER_SHAREDATA=true`<br>`AISCATCHER_FEEDER_KEY` | | Other | See [Exchanging data with `aiscatcher.org`](#exchanging-data-with-aiscatcherorg) Browse tp <https://www.aiscatcher.org/addstation_ac> and obtain a Sharing Key. Then set this key as the value for the `AISCATCHER_FEEDER_KEY` parameter. Only use `AISCATCHER_SHAREDATA` if you cannot obtain a key for some reason |
+ | AIS-Catcher | `AISCATCHER_SHAREDATA=true`<br>`AISCATCHER_FEEDER_KEY` | | Other | See [Exchanging data with `aiscatcher.org`](#exchanging-data-with-aiscatcherorg) Browse to <https://www.aiscatcher.org/addstation_ac> and obtain a Sharing Key. Then set this key as the value for the `AISCATCHER_FEEDER_KEY` parameter. Only use `AISCATCHER_SHAREDATA` if you cannot obtain a key for some reason |
  | [AIS Commons](https://aiscommons.org/) | `AISCOMMONS_UDP_PORT` or<br/>`AISCOMMONS_SHAREDATA=true` | ingest.aiscommons.org | UDP | Register at [aiscommons.org](https://aiscommons.org/register) and set `AISCOMMONS_UDP_PORT` to your station's port (sent as JSON with signal level, frequency offset and receiver timestamp; an entry in `UDP_FEEDS` sends plain NMEA). Or set `AISCOMMONS_SHAREDATA=true` for the open port, no account: the station shows on the public map, without data access. [Guide](https://aiscommons.org/docs/feeding/shipfeeder), [terms](https://aiscommons.org/terms), [privacy](https://aiscommons.org/privacy) |
  | AIS Friends | `AISFRIENDS_UDP_PORT` | `ais.aisfriends.com` | UDP | Sign up at [AIS Friends](https://www.aisfriends.com/register) to receive a dedicated UDP port by email |
  | AISHub | `AISHUB_UDP_PORT` | [data.aishub.net](http://data.aishub.net) | UDP | [https://www.aishub.net/join-us](https://www.aishub.net/join-us) |
@@ -417,11 +417,10 @@ We decided to allow parallel feeding to UDP and TCP ports because some aggregato
 ### Exchanging data with `aiscatcher.org`
 
 [aiscatcher.org](https://aiscatcher.org) is an exchange of AIS NMEA data. If you share your data with this server, you automatically receive data about other ships in return. **We recommend switching this on for an optimal viewing experience.**
-You can enable it by obtaining a Sharing Key from <https://www.aiscatcher.org/addstation_ac> and adding it to the `AISCATCHER_SHAREKEY` parameter in the environment section of your `shipfeeder` service section in `docker-compose.yml`.
+You can enable it by obtaining a Sharing Key from <https://www.aiscatcher.org/addstation_ac> and adding it to the `AISCATCHER_FEEDER_KEY` parameter in the environment section of your `shipfeeder` service section in `docker-compose.yml`.
 
 ```yaml
-- AISCATCHER_SHAREDATA=true
-- AISCATCHER_SHAREKEY=xxxxxxxx
+- AISCATCHER_FEEDER_KEY=xxxxxxxx
 ```
 
 ### Configuring feeding to ShipXplorer
