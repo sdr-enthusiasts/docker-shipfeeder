@@ -109,33 +109,44 @@ services:
       - ADSBITALIA_STATION_ID=${ADSBITALIA_STATION_ID}
       - AIRFRAMES_STATION_ID=${AIRFRAMES_STATION_ID}
       - AISCATCHER_FEEDER_KEY=${AISCATCHER_FEEDER_KEY}
+      - AISCATCHER_SHAREDATA=${AISCATCHER_SHAREDATA}
       - AISCOMMONS_UDP_PORT=${AISCOMMONS_UDP_PORT}
       - AISCOMMONS_SHAREDATA=${AISCOMMONS_SHAREDATA}
       - AISFRIENDS_UDP_PORT=${AISFRIENDS_UDP_PORT}
       - AISHUB_UDP_PORT=${AISHUB_UDP_PORT}
       - AISTRAIL_FEEDER_KEY=${AISTRAIL_FEEDER_KEY}
+      - AISTRAIL_UDP_PORT=${AISTRAIL_UDP_PORT}
       - AISSEASTATS_FEEDER_KEY=${AISSEASTATS_FEEDER_KEY}
       - AISSEASTATS_URL=${AISSEASTATS_URL}
       - APRSFI_FEEDER_KEY=${APRSFI_FEEDER_KEY}
+      - APRSFI_STATION_ID=${APRSFI_STATION_ID}
       - BOATBEACON_SHAREDATA=${BOATBEACON_SHAREDATA}
+      - BOATBEACON_UDP_PORT=${BOATBEACON_UDP_PORT}
       - GANGWAY_SHAREDATA=${GANGWAY_SHAREDATA}
       - GANGWAY_UDP_PORT=${GANGWAY_UDP_PORT}
       - GANGWAY_FEEDER_KEY=${GANGWAY_FEEDER_KEY}
       - HPRADAR_UDP_PORT=${HPRADAR_UDP_PORT}
       - MARINETRAFFIC_UDP_PORT=${MARINETRAFFIC_UDP_PORT}
+      - MASTCHAIN_STATION_ID=${MASTCHAIN_STATION_ID}
+      - MASTCHAIN_FEEDER_KEY=${MASTCHAIN_FEEDER_KEY}
       - MYSHIPTRACKING_UDP_PORT=${MYSHIPTRACKING_UDP_PORT}
       - OPENWATERS_SHAREDATA=${OPENWATERS_SHAREDATA}
       - OPENWATERS_FEEDER_KEY=${OPENWATERS_FEEDER_KEY}
       - OPENWATERS_STATION_ID=${OPENWATERS_STATION_ID}
+      - PELYR_STATION_ID=${PELYR_STATION_ID}
+      - PELYR_FEEDER_KEY=${PELYR_FEEDER_KEY}
+      - PELYR_UDP_PORT=${PELYR_UDP_PORT}
       - RADARVIRTUEL_FEEDER_KEY=${RADARVIRTUEL_FEEDER_KEY}
       - RADARVIRTUEL_STATION_ID=${RADARVIRTUEL_STATION_ID}
       - SANNETWORK_TCP_PORT=${SANNETWORK_TCP_PORT}
       - SDRMAP_STATION_ID=${SDRMAP_STATION_ID}
       - SDRMAP_PASSWORD=${SDRMAP_PASSWORD}
+      - SKYDEX_FEEDER_KEY=${SKYDEX_FEEDER_KEY}
       - SHIPFINDER_SHAREDATA=${SHIPFINDER_SHAREDATA}
       - SHIPPINGEXPLORER_UDP_PORT=${SHIPPINGEXPLORER_UDP_PORT}
       - SHIPXPLORER_SHARING_KEY=${SHIPXPLORER_SHARING_KEY}
       - SHIPXPLORER_SERIAL_NUMBER=${SHIPXPLORER_SERIAL_NUMBER}
+      - SHIPXPLORER_UDP_PORT=${SHIPXPLORER_UDP_PORT}
       - TELLTALE_UDP_PORT=${TELLTALE_UDP_PORT}
       - ULSTERRADAR_STATION_ID=${ULSTERRADAR_STATION_ID}
       - ULSTERRADAR_FEEDER_KEY=${ULSTERRADAR_FEEDER_KEY}
@@ -186,34 +197,44 @@ STATION_NAME=My&nbsp;Station&nbsp;Name
 ADSBITALIA_STATION_ID=xxxxx
 AIRFRAMES_STATION_ID=XX-XXXXXXX-AIS
 AISCATCHER_FEEDER_KEY=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+AISCATCHER_SHAREDATA=
 AISCOMMONS_UDP_PORT=xxxxx
 AISCOMMONS_SHAREDATA=
 AISFRIENDS_UDP_PORT=xxxxx
 AISHUB_UDP_PORT=xxxxx
 AISTRAIL_FEEDER_KEY=xxxxxxx
+AISTRAIL_UDP_PORT=
 AISSEASTATS_FEEDER_KEY=
 AISSEASTATS_URL=
 APRSFI_FEEDER_KEY=xxxxxxx
 APRSFI_STATION_ID=MYCALL
 BOATBEACON_SHAREDATA=true
+BOATBEACON_UDP_PORT=
 GANGWAY_SHAREDATA=true
 GANGWAY_UDP_PORT=
 GANGWAY_FEEDER_KEY=
 HPRADAR_UDP_PORT=xxxxx
 MARINETRAFFIC_UDP_PORT=xxxxx
+MASTCHAIN_STATION_ID=
+MASTCHAIN_FEEDER_KEY=
 MYSHIPTRACKING_UDP_PORT=xxxxx
 OPENWATERS_SHAREDATA=true
 OPENWATERS_FEEDER_KEY=
 OPENWATERS_STATION_ID=My Station
+PELYR_STATION_ID=
+PELYR_FEEDER_KEY=
+PELYR_UDP_PORT=
 RADARVIRTUEL_FEEDER_KEY=xxxxxxxxx
 RADARVIRTUEL_STATION_ID=xx
 SANNETWORK_TCP_PORT=
 SDRMAP_STATION_ID=xxxxxx
 SDRMAP_PASSWORD=xxxxxx
+SKYDEX_FEEDER_KEY=
 SHIPFINDER_SHAREDATA=true
 SHIPPINGEXPLORER_UDP_PORT=xxxxx
 SHIPXPLORER_SHARING_KEY=xxxxxxxxxxxxxxxxxxx
 SHIPXPLORER_SERIAL_NUMBER=SXTRPI00xxxx
+SHIPXPLORER_UDP_PORT=
 TELLTALE_UDP_PORT=xxxxx
 ULSTERRADAR_STATION_ID=
 ULSTERRADAR_FEEDER_KEY=
@@ -378,7 +399,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | Telltale | `TELLTALE_UDP_PORT` | [ais.telltaleapp.ca](https://telltaleapp.ca) | UDP | Sailing race tracker. Sign in at [https://telltaleapp.ca/stations/ais](https://telltaleapp.ca/stations/ais), add a station, and use the UDP port it gives you |
  | UlsterRadar | `ULSTERRADAR_STATION_ID` and<br/>`ULSTERRADAR_FEEDER_KEY` | [https://ulsterradar.com/api/ais_ingest.php](https://ulsterradar.com/api/ais_ingest.php) | HTTPS | Sign up at [https://ulsterradar.com/add-ais](https://ulsterradar.com/add-ais). Enter the station ID and feeder key from the signup confirmation. ShipFeeder sends AIS-catcher decoded JSON every 30 seconds over HTTPS with gzip compression. |
  | VesselFinder | `VESSELFINDER_UDP_PORT` or<br/>`VESSELFINDER_TCP_PORT` | [ais.vesselfinder.com](http://ais.vesselfinder.com) | UDP / TCP | [https://stations.vesselfinder.com/become-partner](https://stations.vesselfinder.com/become-partner) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Do not use both! |
- | VesselTracker | `VESSELTRACKER_UDP_HOST`and `VESSELTRACKER_UDP_PORT` or<br/>`VESSELTRACKER_TCP_HOST` and `VESSELTRACKER_TCP_PORT` | 83.220.137.136 | UDP or TCP | [https://www.vesseltracker.com/en/static/antenna-partner.html](https://www.vesseltracker.com/en/static/antenna-partner.html) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Set `VESSELTRACK_UDP_HOST` to `hostname:port` or `ipaddress:port`, using the values provided to you by VesselTracker. |
+ | VesselTracker | `VESSELTRACKER_UDP_HOST`and `VESSELTRACKER_UDP_PORT` or<br/>`VESSELTRACKER_TCP_HOST` and `VESSELTRACKER_TCP_PORT` | 83.220.137.136 | UDP or TCP | [https://www.vesseltracker.com/en/static/antenna-partner.html](https://www.vesseltracker.com/en/static/antenna-partner.html) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Set `VESSELTRACKER_UDP_HOST` to `hostname:port` or `ipaddress:port`, using the values provided to you by VesselTracker. |
 
 Note: for all parameters `SERVICE_UDP_PORT` (and similarly for `SERVICE_TCP_PORT` where supported), you may use one of the following formats:
 
