@@ -141,6 +141,8 @@ services:
       - ULSTERRADAR_FEEDER_KEY=${ULSTERRADAR_FEEDER_KEY}
       - VESSELFINDER_UDP_PORT=${VESSELFINDER_UDP_PORT}
       - VESSELTRACKER_UDP_PORT=${VESSELTRACKER_UDP_PORT}
+      - VESSELTRACKER_UDP_HOST=${VESSELTRACKER_UDP_HOST}
+      - VESSELTRACKER_UDP_PORT=${VESSELTRACKER_UDP_PORT}
       - UDP_FEEDS=${SX_UDP_FEEDS}
 #     incoming UDP data related parameters:
       - AISCATCHER_UDP_INPUTS=${AISCATCHER_UDP_INPUTS}
@@ -216,6 +218,7 @@ TELLTALE_UDP_PORT=xxxxx
 ULSTERRADAR_STATION_ID=
 ULSTERRADAR_FEEDER_KEY=
 VESSELFINDER_UDP_PORT=xxxxx
+VESSELTRACKER_UDP_HOST=xxxxx
 VESSELTRACKER_UDP_PORT=xxxxx
 ```
 
@@ -375,7 +378,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | Telltale | `TELLTALE_UDP_PORT` | [ais.telltaleapp.ca](https://telltaleapp.ca) | UDP | Sailing race tracker. Sign in at [https://telltaleapp.ca/stations/ais](https://telltaleapp.ca/stations/ais), add a station, and use the UDP port it gives you |
  | UlsterRadar | `ULSTERRADAR_STATION_ID` and<br/>`ULSTERRADAR_FEEDER_KEY` | [https://ulsterradar.com/api/ais_ingest.php](https://ulsterradar.com/api/ais_ingest.php) | HTTPS | Sign up at [https://ulsterradar.com/add-ais](https://ulsterradar.com/add-ais). Enter the station ID and feeder key from the signup confirmation. ShipFeeder sends AIS-catcher decoded JSON every 30 seconds over HTTPS with gzip compression. |
  | VesselFinder | `VESSELFINDER_UDP_PORT` or<br/>`VESSELFINDER_TCP_PORT` | [ais.vesselfinder.com](http://ais.vesselfinder.com) | UDP / TCP | [https://stations.vesselfinder.com/become-partner](https://stations.vesselfinder.com/become-partner) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Do not use both! |
- | VesselTracker | `VESSELTRACKER_UDP_PORT` or<br/>`VESSELTRACKER_TCP_PORT` | 83.220.137.136 | UDP or TCP | [https://www.vesseltracker.com/en/static/antenna-partner.html](https://www.vesseltracker.com/en/static/antenna-partner.html) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company |
+ | VesselTracker | `VESSELTRACKER_UDP_HOST`and `VESSELTRACKER_UDP_PORT` or<br/>`VESSELTRACKER_TCP_HOST` and `VESSELTRACKER_TCP_PORT` | 83.220.137.136 | UDP or TCP | [https://www.vesseltracker.com/en/static/antenna-partner.html](https://www.vesseltracker.com/en/static/antenna-partner.html) By default, you should use UDP to feed, unless you are specifically asked to use TCP by the company. Set the host and port parameters to the value provided to you by VesselTracker. |
 
 Note: for all parameters `SERVICE_UDP_PORT` (and similarly for `SERVICE_TCP_PORT` where supported), you may use one of the following formats:
 
