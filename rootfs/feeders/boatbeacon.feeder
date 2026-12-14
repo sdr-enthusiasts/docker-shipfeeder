@@ -6,7 +6,7 @@
 FEEDER_WEBSITE='BoatBeacon'
 FEEDER_LINK='https://pocketmariner.com/'
 configure_feeder_host FEEDER_UDP_HOST BOATBEACON_UDP_HOST BOATBEACON_UDP_PORT 'boatbeaconapp.com'
-configure_feeder_host FEEDER_TCP_HOST BOATBEACON_TCP_HOST BOATBEACON_TCP_PORT 'data.aishub.net'
+configure_feeder_host FEEDER_TCP_HOST BOATBEACON_TCP_HOST BOATBEACON_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # BoatBeacon aka Pocket Mariner

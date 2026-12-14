@@ -24,6 +24,9 @@ AISFRIENDS_UDP_PORT='9988'
 AISTRAIL_FEEDER_KEY='trail-key'
 MARINETRAFFIC_UDP_PORT='1234'
 SHIPFINDER_TCP_PORT='7654'
+BOATBEACON_TCP_PORT='7655'
+VESSELFINDER_TCP_PORT='7656'
+SHIPPINGEXPLORER_TCP_PORT='7657'
 RADARVIRTUEL_STATION_ID='radar-station'
 ADSBITALIA_STATION_ID='italy-station'
 SKYDEX_FEEDER_KEY='test-key'
@@ -37,7 +40,7 @@ loader="${loader//\/feeders\/\*/$repo_dir\/rootfs\/feeders\/*}"
 eval "$loader"
 
 [[ -z "$FEEDER_WEBSITE" && -z "$FEEDER_LINK" && -z "${FEEDER_UDP_HOST:-}" && -z "${FEEDER_TCP_HOST:-}" && -z "${FEEDER_HTML_HOST:-}" && -z "$FEEDER_METADATA_HOSTS" && -z "${FEEDER_HTML_URL:-}" ]]
-[[ ${#http_outputs[@]} -eq 6 && ${#udp_outputs[@]} -eq 7 && ${#tcp_outputs[@]} -eq 2 ]]
+[[ ${#http_outputs[@]} -eq 6 && ${#udp_outputs[@]} -eq 7 && ${#tcp_outputs[@]} -eq 5 ]]
 printf '%s\n' "${http_outputs[@]}" | jq -s -e '
     any(.[]; .url == "https://ingest.pelyr.com/v1/aiscatcher" and .userpwd == "station\"one:key\\two" and .description == "Pelyr (http)" and .link == "https://pelyr.com/" and .unique == true) and
     any(.[]; .url == "https://api.aistrail.com/feed" and .userpwd == "station:trail-key" and .description == "AIS Trail (http)") and
@@ -53,7 +56,11 @@ printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
     any(.[]; .host == "ais.aisvesseltracker.com" and .port == 10110 and .description == "VesselTracker (udp)") and
     any(.[]; .host == "gangwayais.com" and .port == 10110 and .description == "Gangway AIS (udp)") and
     any(.[]; .host == "aishub.example" and .port == 12345 and .description == "AISHub (udp)")' >/dev/null
-printf '%s\n' "${tcp_outputs[@]}" | jq -s -e 'any(.[]; .host == "178.162.215.175" and .port == 7654 and .description == "ShipFinder (tcp)") and any(.[]; .host == "aishub-tcp.example" and .port == 23456 and .description == "AISHub (tcp)")' >/dev/null
+printf '%s\n' "${tcp_outputs[@]}" | jq -s -e 'any(.[]; .host == "ais.shipfinder.co.uk" and .port == 7654 and .description == "ShipFinder (tcp)") and
+    any(.[]; .host == "boatbeaconapp.com" and .port == 7655 and .description == "BoatBeacon (tcp)") and
+    any(.[]; .host == "ais.vesselfinder.com" and .port == 7656 and .description == "VesselFinder (tcp)") and
+    any(.[]; .host == "144.76.54.111" and .port == 7657 and .description == "ShippingExplorer (tcp)") and
+    any(.[]; .host == "aishub-tcp.example" and .port == 23456 and .description == "AISHub (tcp)")' >/dev/null
 jq -e '.description == "Pelyr (http)" and .link == "https://pelyr.com/"' <<< "{$(connection_metadata http 'https://ingest.pelyr.com/feed')}" >/dev/null
 jq -e '.description == "Custom (udp)" and .link == "https://custom.example/"' <<< "{$(connection_metadata udp 'feed.aistrail.com:10110' 'Custom' 'https://custom.example/')}" >/dev/null
 
