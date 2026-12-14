@@ -4,7 +4,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ShipXplorer'
 FEEDER_LINK='https://www.shipxplorer.com/'
-FEEDER_UDP_HOST='hub.shipxplorer.com'
+configure_feeder_host FEEDER_UDP_HOST SHIPXPLORER_UDP_HOST SHIPXPLORER_UDP_PORT 'hub.shipxplorer.com'
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # ShipXplorer UDP feed (can be used as an alternative for feeding with sxfeeder):

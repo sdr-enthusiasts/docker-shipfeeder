@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='MarineTraffic'
 FEEDER_LINK='https://www.marinetraffic.com/en/join-us/cover-your-area'
-FEEDER_UDP_HOST='5.9.207.224'
-FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+configure_feeder_host FEEDER_UDP_HOST MARINETRAFFIC_UDP_HOST MARINETRAFFIC_UDP_PORT '5.9.207.224'
+configure_feeder_host FEEDER_TCP_HOST MARINETRAFFIC_TCP_HOST MARINETRAFFIC_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS=''
 
 # MarineTraffic:

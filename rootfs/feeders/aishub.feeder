@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AISHub'
 FEEDER_LINK='https://www.aishub.net/'
-FEEDER_UDP_HOST='data.aishub.net'
-FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+configure_feeder_host FEEDER_UDP_HOST AISHUB_UDP_HOST AISHUB_UDP_PORT 'data.aishub.net'
+configure_feeder_host FEEDER_TCP_HOST AISHUB_TCP_HOST AISHUB_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # AISHub:

@@ -10,7 +10,7 @@ repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 eval "$(sed -n '/^connection_metadata() {/,/^check_feed_target() {/p' "$script" | sed '$d')"
-eval "$(sed -n '/^add_udp_feed() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
+eval "$(sed -n '/^configure_feeder_host() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
 check_feed_target() { return 0; }
 chk_enabled() { [[ "${1,,}" == true || "$1" == 1 || "${1,,}" == on ]]; }
 s6wrap=()
@@ -18,6 +18,8 @@ output_filter_fields='"unique":true'
 udp_outputs=() tcp_outputs=() http_outputs=() mqtt_outputs=()
 PELYR_STATION_ID='station"one'
 PELYR_FEEDER_KEY='key\two'
+AISHUB_UDP_HOST='aishub.example:12345'
+AISHUB_TCP_HOST='aishub-tcp.example:23456'
 AISFRIENDS_UDP_PORT='9988'
 AISTRAIL_FEEDER_KEY='trail-key'
 MARINETRAFFIC_UDP_PORT='1234'
@@ -35,7 +37,7 @@ loader="${loader//\/feeders\/\*/$repo_dir\/rootfs\/feeders\/*}"
 eval "$loader"
 
 [[ -z "$FEEDER_WEBSITE" && -z "$FEEDER_LINK" && -z "${FEEDER_UDP_HOST:-}" && -z "${FEEDER_TCP_HOST:-}" && -z "${FEEDER_HTML_HOST:-}" && -z "$FEEDER_METADATA_HOSTS" && -z "${FEEDER_HTML_URL:-}" ]]
-[[ ${#http_outputs[@]} -eq 6 && ${#udp_outputs[@]} -eq 6 && ${#tcp_outputs[@]} -eq 1 ]]
+[[ ${#http_outputs[@]} -eq 6 && ${#udp_outputs[@]} -eq 7 && ${#tcp_outputs[@]} -eq 2 ]]
 printf '%s\n' "${http_outputs[@]}" | jq -s -e '
     any(.[]; .url == "https://ingest.pelyr.com/v1/aiscatcher" and .userpwd == "station\"one:key\\two" and .description == "Pelyr (http)" and .link == "https://pelyr.com/" and .unique == true) and
     any(.[]; .url == "https://api.aistrail.com/feed" and .userpwd == "station:trail-key" and .description == "AIS Trail (http)") and
@@ -49,8 +51,9 @@ printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
     any(.[]; .host == "feed.aistrail.com" and .description == "AIS Trail (udp)" and .link == "https://aistrail.com/") and
     any(.[]; .host == "unknown.example" and .description == "unknown.example (udp)" and .link == "https://unknown.example/") and
     any(.[]; .host == "ais.aisvesseltracker.com" and .port == 10110 and .description == "VesselTracker (udp)") and
-    any(.[]; .host == "gangwayais.com" and .port == 10110 and .description == "Gangway AIS (udp)")' >/dev/null
-jq -e '.host == "178.162.215.175" and .port == 7654 and .description == "ShipFinder (tcp)"' <<< "${tcp_outputs[0]}" >/dev/null
+    any(.[]; .host == "gangwayais.com" and .port == 10110 and .description == "Gangway AIS (udp)") and
+    any(.[]; .host == "aishub.example" and .port == 12345 and .description == "AISHub (udp)")' >/dev/null
+printf '%s\n' "${tcp_outputs[@]}" | jq -s -e 'any(.[]; .host == "178.162.215.175" and .port == 7654 and .description == "ShipFinder (tcp)") and any(.[]; .host == "aishub-tcp.example" and .port == 23456 and .description == "AISHub (tcp)")' >/dev/null
 jq -e '.description == "Pelyr (http)" and .link == "https://pelyr.com/"' <<< "{$(connection_metadata http 'https://ingest.pelyr.com/feed')}" >/dev/null
 jq -e '.description == "Custom (udp)" and .link == "https://custom.example/"' <<< "{$(connection_metadata udp 'feed.aistrail.com:10110' 'Custom' 'https://custom.example/')}" >/dev/null
 

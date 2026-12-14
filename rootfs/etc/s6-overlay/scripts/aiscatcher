@@ -187,6 +187,17 @@ check_feed_target() {
     fi
 }
 
+configure_feeder_host() {
+    local feeder_host_var="$1" override_host_var="$2" feeder_port_var="$3" default_host="$4"
+    local host="${!override_host_var:-$default_host}"
+    if [[ "$host" == *:* ]]; then
+        if [[ -z "${!feeder_port_var:-}" ]]; then
+            printf -v "$feeder_port_var" '%s' "${host##*:}"
+        fi
+        host="${host%:*}"
+    fi
+    printf -v "$feeder_host_var" '%s' "$host"
+}
 # Add a "host:port" style feed to the udp_outputs/tcp_outputs array, with optional extra JSON fields appended:
 add_udp_feed() {
     add_network_feed udp "$@"

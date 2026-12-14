@@ -4,7 +4,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Telltale'
 FEEDER_LINK='https://telltaleapp.ca/stations/ais'
-FEEDER_UDP_HOST='ais.telltaleapp.ca'
+configure_feeder_host FEEDER_UDP_HOST TELLTALE_UDP_HOST TELLTALE_UDP_PORT 'ais.telltaleapp.ca'
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # Telltale:

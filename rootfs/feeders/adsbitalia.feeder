@@ -5,7 +5,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='ADSBItalia'
 FEEDER_LINK='https://adsbitalia.it/marine/'
-FEEDER_UDP_HOST='feed.adsbitalia.it'
+configure_feeder_host FEEDER_UDP_HOST ADSBITALIA_UDP_HOST ADSBITALIA_UDP_PORT 'feed.adsbitalia.it'
 FEEDER_HTML_HOST="$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 

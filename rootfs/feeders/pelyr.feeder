@@ -5,7 +5,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Pelyr'
 FEEDER_LINK='https://pelyr.com/'
-FEEDER_UDP_HOST='udp.pelyr.com'
+configure_feeder_host FEEDER_UDP_HOST PELYR_UDP_HOST PELYR_UDP_PORT 'udp.pelyr.com'
 FEEDER_HTML_HOST='ingest.pelyr.com'
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 

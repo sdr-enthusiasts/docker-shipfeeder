@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='HPRadar'
 FEEDER_LINK='https://hpradar.com/'
-FEEDER_UDP_HOST='aisfeed.hpradar.com'
-FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+configure_feeder_host FEEDER_UDP_HOST HPRADAR_UDP_HOST HPRADAR_UDP_PORT 'aisfeed.hpradar.com'
+configure_feeder_host FEEDER_TCP_HOST HPRADAR_TCP_HOST HPRADAR_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # HPRadar:

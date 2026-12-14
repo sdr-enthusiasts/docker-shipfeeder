@@ -5,7 +5,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='Gangway AIS'
 FEEDER_LINK='https://gangwayais.com/ais/feed/'
-FEEDER_UDP_HOST='ais.gangway.app'
+configure_feeder_host FEEDER_UDP_HOST GANGWAY_UDP_HOST GANGWAY_UDP_PORT 'ais.gangway.app'
 FEEDER_HTML_HOST="$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST gangwayais.com"
 

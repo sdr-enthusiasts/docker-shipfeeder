@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='BoatBeacon'
 FEEDER_LINK='https://pocketmariner.com/'
-FEEDER_UDP_HOST='boatbeaconapp.com'
-FEEDER_TCP_HOST='data.aishub.net'
+configure_feeder_host FEEDER_UDP_HOST BOATBEACON_UDP_HOST BOATBEACON_UDP_PORT 'boatbeaconapp.com'
+configure_feeder_host FEEDER_TCP_HOST BOATBEACON_TCP_HOST BOATBEACON_TCP_PORT 'data.aishub.net'
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # BoatBeacon aka Pocket Mariner

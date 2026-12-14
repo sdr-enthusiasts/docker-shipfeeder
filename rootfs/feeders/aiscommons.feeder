@@ -4,7 +4,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='AIS Commons'
 FEEDER_LINK='https://aiscommons.org/'
-FEEDER_UDP_HOST='ingest.aiscommons.org'
+configure_feeder_host FEEDER_UDP_HOST AISCOMMONS_UDP_HOST AISCOMMONS_UDP_PORT 'ingest.aiscommons.org'
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 
 # AIS Commons: assigned UDP port per registered station (JSON_NMEA), or the open port without an account (plain NMEA)

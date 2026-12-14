@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='MyShipTracking'
 FEEDER_LINK='https://www.myshiptracking.com/help-center/contributors/add-your-station'
-FEEDER_UDP_HOST='178.162.215.175'
-FEEDER_TCP_HOST="$FEEDER_UDP_HOST"
+configure_feeder_host FEEDER_UDP_HOST MYSHIPTRACKING_UDP_HOST MYSHIPTRACKING_UDP_PORT '178.162.215.175'
+configure_feeder_host FEEDER_TCP_HOST MYSHIPTRACKING_TCP_HOST MYSHIPTRACKING_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS=''
 
 # MyShipTracking:

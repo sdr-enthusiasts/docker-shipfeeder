@@ -5,8 +5,8 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 FEEDER_WEBSITE='VesselTracker'
 FEEDER_LINK='https://www.vesseltracker.com/en/static/antenna-partner.html'
-FEEDER_UDP_HOST="${FEEDER_UDP_PORT:-ais.aisvesseltracker.com}"
-FEEDER_TCP_HOST="${FEEDER_TCP_HOST:-$FEEDER_UDP_HOST}"
+configure_feeder_host FEEDER_UDP_HOST VESSELTRACKER_UDP_HOST VESSELTRACKER_UDP_PORT "${FEEDER_UDP_PORT:-ais.aisvesseltracker.com}"
+configure_feeder_host FEEDER_TCP_HOST VESSELTRACKER_TCP_HOST VESSELTRACKER_TCP_PORT "$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS=''
 
 # VesselTracker:
