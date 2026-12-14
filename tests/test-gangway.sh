@@ -9,7 +9,7 @@ eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 check_feed_target() { return 0; }
 chk_enabled() { [[ "${1,,}" == true || "$1" == 1 || "${1,,}" == on ]]; }
 connection_metadata() { printf '"description":"%s (%s)","link":"%s"' "${3:-$FEEDER_WEBSITE}" "$1" "${4:-$FEEDER_LINK}"; }
-eval "$(sed -n '/^add_udp_feed() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
+eval "$(sed -n '/^configure_feeder_host() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
 eval "$(sed -n '/^add_http_feed() {/,/^add_mqtt_feed() {/p' "$script" | sed '$d')"
 output_filter_fields='"unique":true'
 udp_outputs=()

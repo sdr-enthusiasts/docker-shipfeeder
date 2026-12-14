@@ -7,7 +7,7 @@ script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 check_feed_target() { return 0; }
 connection_metadata() { printf '"description":"Feed","link":"https://example.com/"'; }
-eval "$(sed -n '/^add_udp_feed() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
+eval "$(sed -n '/^configure_feeder_host() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"
 
 function /usr/local/bin/AIS-catcher() {
     local protocol="$1" host="$2" port="$3"
