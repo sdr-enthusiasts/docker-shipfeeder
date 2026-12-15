@@ -1,0 +1,14 @@
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_UDP_HOST: Default UDP ingest host.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+FEEDER_WEBSITE='AisVesselTracker'
+FEEDER_LINK='https://aisvesseltracker.com/'
+configure_feeder_host FEEDER_UDP_HOST AISVESSELTRACKER_UDP_HOST AISVESSELTRACKER_UDP_PORT 'ais.aisvesseltracker.com'
+FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
+
+# AisVesselTracker:
+if [[ -n "$AISVESSELTRACKER_UDP_PORT" ]]; then
+    if ! grep -q ":" <<< "$AISVESSELTRACKER_UDP_PORT"; then AISVESSELTRACKER_UDP_PORT="${FEEDER_UDP_HOST}:$AISVESSELTRACKER_UDP_PORT"; fi
+    add_udp_feed "$AISVESSELTRACKER_UDP_PORT"
+fi
