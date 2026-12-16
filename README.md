@@ -114,6 +114,7 @@ services:
       - AISCOMMONS_SHAREDATA=${AISCOMMONS_SHAREDATA}
       - AISFRIENDS_UDP_PORT=${AISFRIENDS_UDP_PORT}
       - AISHUB_UDP_PORT=${AISHUB_UDP_PORT}
+      - ARKSIGNAL_FEEDER_KEY=${ARKSIGNAL_FEEDER_KEY}
       - AISTRAIL_FEEDER_KEY=${AISTRAIL_FEEDER_KEY}
       - AISTRAIL_UDP_PORT=${AISTRAIL_UDP_PORT}
       - AISSEASTATS_FEEDER_KEY=${AISSEASTATS_FEEDER_KEY}
@@ -202,6 +203,7 @@ AISCOMMONS_UDP_PORT=xxxxx
 AISCOMMONS_SHAREDATA=
 AISFRIENDS_UDP_PORT=xxxxx
 AISHUB_UDP_PORT=xxxxx
+ARKSIGNAL_FEEDER_KEY=
 AISTRAIL_FEEDER_KEY=xxxxxxx
 AISTRAIL_UDP_PORT=
 AISSEASTATS_FEEDER_KEY=
@@ -380,6 +382,7 @@ This table shows which parameters to set and how to obtain credentials for a num
  | AISHub | `AISHUB_UDP_PORT` | [data.aishub.net](http://data.aishub.net) | UDP | [https://www.aishub.net/join-us](https://www.aishub.net/join-us) |
  | AIS Trail | `AISTRAIL_FEEDER_KEY` or<br/>`AISTRAIL_UDP_PORT` | [https://api.aistrail.com/feed](https://api.aistrail.com/feed) or<br/>feed.aistrail.com | HTTP / UDP | Register your station at [https://app.aistrail.com/stations/new](https://app.aistrail.com/stations/new) (no account required). Set `AISTRAIL_FEEDER_KEY` to your station key to feed over HTTPS (recommended), or set `AISTRAIL_UDP_PORT` to your assigned UDP port. Please use either HTTP or UDP, but not both! |
  | [AISSeaStats](https://github.com/Crchlnn/AISSeaStats/) | `AISSEASTATS_FEEDER_KEY`<br/>`AISSEASTATS_URL` | `http://ais-app-1` | HTTP | Set the feeder key from your AISSeaStats installation and set `STATION_NAME` for the station ID. `AISSEASTATS_URL` defines the target container and port (for example, <http://ais-app-1:8080>); the default works when AISSeaStats is set up according to its instructions on the same Docker network as ShipFeeder. |
+ | [ArkSignal](https://arksignal.net/) | `ARKSIGNAL_FEEDER_KEY` | [https://arksignal.net/ais/push/$ARKSIGNAL_FEEDER_KEY](https://arksignal.net/ais/push/$ARKSIGNAL_FEEDER_KEY) | HTTPS | Sign up at [ArkSignal](https://arksignal.net/my/ais) and set `ARKSIGNAL_FEEDER_KEY` to the key provided there. ShipFeeder sends the AIS-catcher feed using gzip compression, the `MINIMAL` protocol, and a 30-second interval without expecting a response. |
  | [APRS.fi](http://APRS.fi) | `APRSFI_FEEDER_KEY`<br>`APRSFI_STATION_ID` | [http://aprs.fi/jsonais/post/$APRS_FEEDER_KEY](http://aprs.fi/jsonais/post/$APRS_FEEDER_KEY) | HTTP | Get AIS Password (`APRSFI_FEEDER_KEY`) at [https://aprs.fi/?c=account](https://aprs.fi/?c=account). Use your Ham Radio callsign for `APRSFI_STATION_ID`. Both fields are mandatory. |
  | BoatBeacon (aka Pocket Mariner) | `BOATBEACON_SHAREDATA=true` or<br/> `BOATBEACON_UDP_PORT` or<br/> `BOATBEACON_TCP_PORT` | [boatbeaconapp.com:5322](http://boatbeaconapp.com:5322) | UDP / TCP | [https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/](https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/) - set `BOATBEACON_SHAREDATA=true` to feed without any key or assigned port, or set your assigned UDP or TCP port in the respective parameter |
  | Gangway AIS | `GANGWAY_FEEDER_KEY` or<br/>`GANGWAY_UDP_PORT` or<br/>`GANGWAY_SHAREDATA=true` | [https://ais.gangway.app/api/ingest](https://ais.gangway.app/api/ingest) or<br/>ais.gangway.app / gangwayais.com:10110 | HTTPS / UDP | Register at [https://gangwayais.com/ais/feed/](https://gangwayais.com/ais/feed/). Use the feeder key for HTTPS (`https://ais.gangway.app/api/ingest?key=...`), the dedicated UDP port for UDP, or `GANGWAY_SHAREDATA=true` for the shared port. When multiple options are set, HTTPS takes precedence over dedicated UDP, which takes precedence over shared UDP. HTTP sends gzip-compressed AIS-catcher JSON every 30 seconds. [Station Agreement](https://gangwayais.com/legal/station/). |
