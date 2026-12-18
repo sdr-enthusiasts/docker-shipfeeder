@@ -227,7 +227,7 @@ PELYR_STATION_ID=
 PELYR_FEEDER_KEY=
 PELYR_UDP_PORT=
 RADARVIRTUEL_FEEDER_KEY=xxxxxxxxx
-RADARVIRTUEL_STATION_ID=xx
+RADARVIRTUEL_STATION_ID=
 SANNETWORK_TCP_PORT=
 SDRMAP_STATION_ID=xxxxxx
 SDRMAP_PASSWORD=xxxxxx
@@ -373,7 +373,7 @@ This table shows which parameters to set and how to obtain credentials for a num
 
  | Name | Parameter | Default IP/DNS/URL | Feeding protocol:<br>UDP/TCP/HTTP/Other | How to register for a key or ID |
  | ---- | --------- | ------------------ | --------------------------------------- | ------------------------------- |
- | ADSB-Network (RadarVirtuel) | `RADARVIRTUEL_STATION_ID` | https://ais.adsbnetwork.com/ingester/insert/lourd | HTTP | Use your station ID from your RadarVirtuel ADSB deployment for `RADARVIRTUEL_STATION_ID`. If you don't have a RadarVirtuel ADSB deployment, then Email <support@adsbnetwork.com> with your request to join. If you receive an `ais-catcher` string like this: `-H http://ais.adsbnetwork.com/ingester/insert/lourd ID ABCD1 INTERVAL 15 LAT llll LON oooo RESPONSE off`, then simply set `RADARVIRTUEL_STATION_ID` to `ABCD1` and ignore the rest |
+ | ADSB-Network (RadarVirtuel) | `RADARVIRTUEL_FEEDER_KEY` or<br/>`RADARVIRTUEL_STATION_ID` | https://ais.adsbnetwork.com/ingester/insert/lourd | HTTP | Use your station ID from your RadarVirtuel ADSB deployment for `RADARVIRTUEL_STATION_ID`. If you have a RadarVirtuel feeder key, set `RADARVIRTUEL_FEEDER_KEY`; it is sent as HTTP Basic credentials in the form `shipfeeder:$RADARVIRTUEL_FEEDER_KEY`, and the station ID is optional when the key is set. If you don't have a RadarVirtuel ADSB deployment, then email <support@adsbnetwork.com> with your request to join. If you receive an `ais-catcher` string like this: `-H http://ais.adsbnetwork.com/ingester/insert/lourd ID ABCD1 INTERVAL 15 LAT llll LON oooo RESPONSE off`, then simply set `RADARVIRTUEL_STATION_ID` to `ABCD1` and ignore the rest |
  | ADSBItalia | `ADSBITALIA_STATION_ID` | [https://adsbitalia.it/api/ais](https://adsbitalia.it/api/ais) | HTTP | No signup needed. `ADSBITALIA_STATION_ID` is a self-chosen station name. Map: [adsbitalia.it/marine](https://adsbitalia.it/marine/) |
  | Airframes | `AIRFRAMES_STATION_ID` | [http://feed.airframes.io:5599](http://feed.airframes.io:5599) | HTTP | No signup needed. `AIRFRAMES_STATION_ID` is a self-chosen ID that has the form of `II-STATIONNAME-AIS`, where `II` are the initials of the owner's name, and `STATIONNAME` is a self-chosen station name (A-Z, 0-9 only please) |
  | AIS-Catcher | `AISCATCHER_SHAREDATA=true`<br>`AISCATCHER_FEEDER_KEY` | | Other | See [Exchanging data with `aiscatcher.org`](#exchanging-data-with-aiscatcherorg) Browse to <https://www.aiscatcher.org/addstation_ac> and obtain a Sharing Key. Then set this key as the value for the `AISCATCHER_FEEDER_KEY` parameter. Only use `AISCATCHER_SHAREDATA` if you cannot obtain a key for some reason |

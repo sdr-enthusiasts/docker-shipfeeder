@@ -10,10 +10,21 @@ FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 FEEDER_HTML_URL="http://${FEEDER_HTML_HOST}:3002/ingester/insert/lourd"
 
 # ADSBNetwork / RadarVirtuel:
-if [[ -n "${RADARVIRTUEL_STATION_ID}" ]]; then
-    if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
-        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"gzip\":true,\"interval\":30,\"response\":false"
-    else
-        add_http_feed "$FEEDER_HTML_URL" "\"id\":$(jstr "$RADARVIRTUEL_STATION_ID"),\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"gzip\":true,\"interval\":30,\"response\":false"
+if [[ -n "${RADARVIRTUEL_STATION_ID:-}" || -n "${RADARVIRTUEL_FEEDER_KEY:-}" ]]; then
+    radarvirtuel_extra=''
+    if [[ -n "${RADARVIRTUEL_STATION_ID:-}" ]]; then
+        radarvirtuel_extra+="\"id\":$(jstr "$RADARVIRTUEL_STATION_ID")"
     fi
+    if [[ -n "${RADARVIRTUEL_FEEDER_KEY:-}" ]]; then
+        [[ -n "$radarvirtuel_extra" ]] && radarvirtuel_extra+=','
+        radarvirtuel_extra+="\"userpwd\":$(jstr "shipfeeder:${RADARVIRTUEL_FEEDER_KEY}")"
+    fi
+
+    if [[ -z "$FEEDER_LAT" ]] || [[ -z "$FEEDER_LONG" ]]; then
+        radarvirtuel_extra+=",\"gzip\":true,\"interval\":30,\"response\":false"
+    else
+        radarvirtuel_extra+=",\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG"),\"gzip\":true,\"interval\":30,\"response\":false"
+    fi
+
+    add_http_feed "$FEEDER_HTML_URL" "$radarvirtuel_extra"
 fi

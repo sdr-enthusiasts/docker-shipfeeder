@@ -27,6 +27,7 @@ SHIPFINDER_TCP_PORT='7654'
 BOATBEACON_TCP_PORT='7655'
 VESSELFINDER_TCP_PORT='7656'
 SHIPPINGEXPLORER_TCP_PORT='7657'
+RADARVIRTUEL_FEEDER_KEY='radar"key\one'
 RADARVIRTUEL_STATION_ID='radar-station'
 ADSBITALIA_STATION_ID='italy-station'
 SKYDEX_FEEDER_KEY='test-key'
@@ -46,7 +47,7 @@ printf '%s\n' "${http_outputs[@]}" | jq -s -e '
     any(.[]; .url == "https://ingest.pelyr.com/v1/aiscatcher" and .userpwd == "station\"one:key\\two" and .description == "Pelyr (http)" and .link == "https://pelyr.com/" and .unique == true) and
     any(.[]; .url == "https://api.aistrail.com/feed" and .userpwd == "station:trail-key" and .description == "AIS Trail (http)") and
     any(.[]; .url == "https://feed.adsbitalia.it/api/ais" and .id == "italy-station" and .link == "https://adsbitalia.it/api/ais?id=italy-station") and
-    any(.[]; .url == "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" and .id == "radar-station" and .description == "RadarVirtuel (http)") and
+    any(.[]; .url == "http://ais.adsbnetwork.com:3002/ingester/insert/lourd" and .id == "radar-station" and .userpwd == "shipfeeder:radar\"key\\one" and .gzip == true and .interval == 30 and .response == false and .description == "RadarVirtuel (http)") and
     any(.[]; .url == "https://test-key@skydex.online/api/ais/feed" and .link == "https://skydex.online/feed") and
     any(.[]; .url == "http://feed.airframes.io:5599" and .id == "airframes-station" and .protocol == "AIRFRAMES" and .gzip == true)' >/dev/null
 printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
@@ -65,5 +66,20 @@ printf '%s\n' "${tcp_outputs[@]}" | jq -s -e 'any(.[]; .host == "ais.shipfinder.
     any(.[]; .host == "aishub-tcp.example" and .port == 23456 and .description == "AISHub (tcp)")' >/dev/null
 jq -e '.description == "Pelyr (http)" and .link == "https://pelyr.com/"' <<< "{$(connection_metadata http 'https://ingest.pelyr.com/feed')}" >/dev/null
 jq -e '.description == "Custom (udp)" and .link == "https://custom.example/"' <<< "{$(connection_metadata udp 'feed.aistrail.com:10110' 'Custom' 'https://custom.example/')}" >/dev/null
+
+# The RadarVirtuel key is optional and must not change the remaining feed fields.
+http_outputs=()
+RADARVIRTUEL_FEEDER_KEY=''
+source "$repo_dir/rootfs/feeders/radarvirtuel.feeder"
+[[ ${#http_outputs[@]} -eq 1 ]]
+jq -e '.id == "radar-station" and .gzip == true and .interval == 30 and .response == false and (has("userpwd") | not)' <<< "${http_outputs[0]}" >/dev/null
+
+# A feeder key can enable RadarVirtuel without a station ID.
+http_outputs=()
+RADARVIRTUEL_FEEDER_KEY='radar"key\one'
+RADARVIRTUEL_STATION_ID=''
+source "$repo_dir/rootfs/feeders/radarvirtuel.feeder"
+[[ ${#http_outputs[@]} -eq 1 ]]
+jq -e '.userpwd == "shipfeeder:radar\"key\\one" and (has("id") | not)' <<< "${http_outputs[0]}" >/dev/null
 
 printf 'Feeder loading tests passed\n'
