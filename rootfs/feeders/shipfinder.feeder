@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"ShipFinder","url":"https://shipfinder.co/about/coverage/","instructions":"Enable sharing on the open UDP port.","fields":[],"enable_var":"SHIPFINDER_SHAREDATA","env_vars":["SHIPFINDER_SHAREDATA","SHIPFINDER_UDP_PORT","SHIPFINDER_UDP_HOST","SHIPFINDER_TCP_PORT","SHIPFINDER_TCP_HOST"],"alternatives":"Set SHIPFINDER_UDP_PORT for a dedicated UDP port or SHIPFINDER_TCP_PORT for TCP. SHIPFINDER_UDP_HOST and SHIPFINDER_TCP_HOST override hosts. A UDP port overrides the shared UDP port; TCP can feed alongside UDP."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["SHIPFINDER_SHAREDATA"],["SHIPFINDER_UDP_PORT"],[{"host_port":"SHIPFINDER_UDP_HOST"}],["SHIPFINDER_TCP_PORT"],[{"host_port":"SHIPFINDER_TCP_HOST"}]]
 FEEDER_WEBSITE='ShipFinder'
 FEEDER_LINK='https://shipfinder.co/'
 configure_feeder_host FEEDER_UDP_HOST SHIPFINDER_UDP_HOST SHIPFINDER_UDP_PORT 'ais.shipfinder.co.uk'

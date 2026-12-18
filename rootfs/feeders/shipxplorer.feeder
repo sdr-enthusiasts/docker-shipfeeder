@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"ShipXplorer","url":"https://www.shipxplorer.com/addcoverage","instructions":"On first startup, obtain the sharing key and serial number from the container log, then claim your receiver on ShipXplorer.","fields":[{"name":"SHIPXPLORER_SHARING_KEY","label":"Sharing key","required":true},{"name":"SHIPXPLORER_SERIAL_NUMBER","label":"Serial number","required":true}],"enable_var":"","env_vars":["SHIPXPLORER_SHARING_KEY","SHIPXPLORER_SERIAL_NUMBER","SHARING_KEY","SERIAL_NUMBER","SX_SHARING_KEY","SX_SERIAL_NUMBER","SHIPXPLORER_UDP_PORT","SHIPXPLORER_UDP_HOST","SXFEEDER_EXTRA_OPTIONS"],"alternatives":"Legacy aliases SHARING_KEY and SERIAL_NUMBER take precedence over SX_SHARING_KEY and SX_SERIAL_NUMBER, which take precedence over SHIPXPLORER_SHARING_KEY and SHIPXPLORER_SERIAL_NUMBER. Alternatively select NMEA over UDP at registration and set SHIPXPLORER_UDP_PORT; SHIPXPLORER_UDP_HOST overrides its host. Do not feed both methods unless requested. SXFEEDER_EXTRA_OPTIONS adds command-line options to sxfeeder."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["SHARING_KEY","SERIAL_NUMBER"],["SHARING_KEY","SX_SERIAL_NUMBER"],["SHARING_KEY","SHIPXPLORER_SERIAL_NUMBER"],["SX_SHARING_KEY","SERIAL_NUMBER"],["SX_SHARING_KEY","SX_SERIAL_NUMBER"],["SX_SHARING_KEY","SHIPXPLORER_SERIAL_NUMBER"],["SHIPXPLORER_SHARING_KEY","SERIAL_NUMBER"],["SHIPXPLORER_SHARING_KEY","SX_SERIAL_NUMBER"],["SHIPXPLORER_SHARING_KEY","SHIPXPLORER_SERIAL_NUMBER"],["SHIPXPLORER_UDP_PORT"],[{"host_port":"SHIPXPLORER_UDP_HOST"}]]
 FEEDER_WEBSITE='ShipXplorer'
 FEEDER_LINK='https://www.shipxplorer.com/'
 configure_feeder_host FEEDER_UDP_HOST SHIPXPLORER_UDP_HOST SHIPXPLORER_UDP_PORT 'hub.shipxplorer.com'

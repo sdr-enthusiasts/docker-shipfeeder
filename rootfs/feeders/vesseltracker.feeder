@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"VesselTracker","url":"https://www.vesseltracker.com/en/static/antenna-partner.html","instructions":"Apply as an antenna partner and enter the assigned UDP host and port. The host can include its port as hostname:port.","fields":[{"name":"VESSELTRACKER_UDP_HOST","label":"UDP host","required":true},{"name":"VESSELTRACKER_UDP_PORT","label":"UDP port (unless included in host)","required":false}],"enable_var":"","env_vars":["VESSELTRACKER_UDP_HOST","VESSELTRACKER_UDP_PORT","VESSELTRACKER_TCP_HOST","VESSELTRACKER_TCP_PORT"],"alternatives":"Use VESSELTRACKER_TCP_HOST and VESSELTRACKER_TCP_PORT for TCP if requested. Do not use both transports unless requested."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["VESSELTRACKER_UDP_PORT"],[{"host_port":"VESSELTRACKER_UDP_HOST"}],["VESSELTRACKER_TCP_PORT"],[{"host_port":"VESSELTRACKER_TCP_HOST"}]]
 FEEDER_WEBSITE='VesselTracker'
 FEEDER_LINK='https://www.vesseltracker.com/en/static/antenna-partner.html'
 configure_feeder_host FEEDER_UDP_HOST VESSELTRACKER_UDP_HOST VESSELTRACKER_UDP_PORT 'aisstaging.vesseltracker.com'

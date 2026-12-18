@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"VesselFinder","url":"https://stations.vesselfinder.com/become-partner","instructions":"Apply to become a partner and enter the assigned UDP port.","fields":[{"name":"VESSELFINDER_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["VESSELFINDER_UDP_PORT","VESSELFINDER_UDP_HOST","VESSELFINDER_TCP_PORT","VESSELFINDER_TCP_HOST"],"alternatives":"Use VESSELFINDER_TCP_PORT if assigned TCP instead. VESSELFINDER_UDP_HOST and VESSELFINDER_TCP_HOST override hosts; do not use both ports unless requested."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["VESSELFINDER_UDP_PORT"],[{"host_port":"VESSELFINDER_UDP_HOST"}],["VESSELFINDER_TCP_PORT"],[{"host_port":"VESSELFINDER_TCP_HOST"}]]
 FEEDER_WEBSITE='VesselFinder'
 FEEDER_LINK='https://www.vesselfinder.com/'
 configure_feeder_host FEEDER_UDP_HOST VESSELFINDER_UDP_HOST VESSELFINDER_UDP_PORT 'ais.vesselfinder.com'

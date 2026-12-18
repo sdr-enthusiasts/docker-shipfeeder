@@ -104,6 +104,7 @@ services:
       - AISCATCHER_TCP_INPUTS=${AISCATCHER_TCP_INPUTS}
     ports:
       - 90:80
+      - 8088:8088
       - 9988:9988/udp
       - 9988:9988/tcp
     device_cgroup_rules:

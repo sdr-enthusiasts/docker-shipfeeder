@@ -2,6 +2,8 @@
 # shellcheck shell=bash disable=SC1091
 
 source /scripts/common
+source /scripts/aggregator-state
+source /scripts/sxfeeder-config
 
 #---------------------------------------------------------------------------------------------
 # Copyright (C) 2022-2025, Ramon F. Kolb (kx1t)
@@ -24,6 +26,8 @@ source /scripts/common
 APPNAME="10-container-init"
 s6wrap=(s6wrap --quiet --timestamps --prepend="${APPNAME}")
 
+aggregator_apply_state /feeders/shipxplorer.feeder
+if "$aggregator_disabled"; then exit 0; fi
 SHARING_KEY="${SHARING_KEY:-${SX_SHARING_KEY:-${SHIPXPLORER_SHARING_KEY}}}"
 SERIAL_NUMBER="${SERIAL_NUMBER:-${SX_SERIAL_NUMBER:-${SHIPXPLORER_SERIAL_NUMBER}}}"
 
@@ -37,29 +41,4 @@ then
   exit 78
 fi
 
-# Generate /etc/sxfeeder.ini based on environment variables
-echo """
-[client]
-pid=/var/run/sxfeeder/sxfeeder.pid
-disable_log=false
-log_file=/var/log/sxfeeder.log
-#SHARINGKEY
-#SERIALNUMBER
-
-[network]
-udp_listen_port=34995
-""" > /etc/sxfeeder.ini
-
-sed -i 's/#SHARINGKEY/key='"$SHARING_KEY"'/g' /etc/sxfeeder.ini
-sed -i 's/#SERIALNUMBER/sn='"$SERIAL_NUMBER"'/g' /etc/sxfeeder.ini
-
-# Create log dirs
-mkdir -p /var/run/sxfeeder
-chmod a+rwx /var/run/sxfeeder
-touch /var/log/sxfeeder.log
-chmod a+rwx /var/log/sxfeeder.log
-truncate --size=0 /var/log/sxfeeder.log
-chmod a+rw /etc/sxfeeder.ini
-
-# cpu serial workaround, see Dockerfile
-cat /proc/cpuinfo > /proc_cpuinfo
+sxfeeder_write_config "$SHARING_KEY" "$SERIAL_NUMBER"

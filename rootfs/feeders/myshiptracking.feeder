@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"MyShipTracking","url":"https://www.myshiptracking.com/help-center/contributors/add-your-station","instructions":"Apply to add a station and enter the assigned UDP port.","fields":[{"name":"MYSHIPTRACKING_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["MYSHIPTRACKING_UDP_PORT","MYSHIPTRACKER_UDP_PORT","MYSHIPTRACKING_UDP_HOST","MYSHIPTRACKING_TCP_PORT","MYSHIPTRACKING_TCP_HOST"],"alternatives":"Use MYSHIPTRACKING_TCP_PORT if assigned TCP instead. MYSHIPTRACKER_UDP_PORT is a legacy UDP port alias. MYSHIPTRACKING_UDP_HOST and MYSHIPTRACKING_TCP_HOST override hosts; do not use both ports unless requested."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["MYSHIPTRACKING_UDP_PORT"],["MYSHIPTRACKER_UDP_PORT"],[{"host_port":"MYSHIPTRACKING_UDP_HOST"}],["MYSHIPTRACKING_TCP_PORT"],[{"host_port":"MYSHIPTRACKING_TCP_HOST"}]]
 FEEDER_WEBSITE='MyShipTracking'
 FEEDER_LINK='https://www.myshiptracking.com/help-center/contributors/add-your-station'
 configure_feeder_host FEEDER_UDP_HOST MYSHIPTRACKING_UDP_HOST MYSHIPTRACKING_UDP_PORT '178.162.215.175'

@@ -3,6 +3,7 @@
 
 source /scripts/common
 source /scripts/aiscatcher-dns
+source /scripts/aggregator-state
 
 #---------------------------------------------------------------------------------------------
 # Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
@@ -45,10 +46,15 @@ unresolved_hosts=()
 
 # Escape a string for safe embedding inside a JSON string value:
 json_esc() {
-    local s="$1"
+    local s="$1" code octal control escaped
     s="${s//\\/\\\\}"
     s="${s//\"/\\\"}"
-    s="${s//$'\n'/\\n}"
+    for ((code=1; code<32; code++)); do
+        printf -v octal '%03o' "$code"
+        printf -v control '%b' "\\$octal"
+        printf -v escaped '\\u%04x' "$code"
+        s="${s//"$control"/"$escaped"}"
+    done
     printf '%s' "$s"
 }
 
@@ -78,6 +84,8 @@ json_array() {
 }
 
 # Do some parameters housekeeping so both the new and the legacy params are supported:
+aggregator_apply_state /feeders/shipxplorer.feeder
+aggregator_disabled=false
 FEEDER_LAT="${FEEDER_LAT:-$SXFEEDER_LAT}"
 FEEDER_LONG="${FEEDER_LONG:-$SXFEEDER_LON}"
 SX_SHARING_KEY="${SHARING_KEY:-${SX_SHARING_KEY:-${SHIPXPLORER_SHARING_KEY}}}"
@@ -209,6 +217,7 @@ add_network_feed() {
     local protocol="$1" target="$2" extra="${3:-}" description="${4:-}" link="${5:-}"
     local host="${target%%:*}" remainder port metadata generated output option_text switch
     local -a arguments=()
+    [[ "${aggregator_disabled:-false}" == true ]] && return 0
     if [[ "$target" != *:* || -z "$host" ]]; then
         "${s6wrap[@]}" echo "[ERROR] Invalid ${protocol^^} feed target: expected host:port"
         exit 1
@@ -239,12 +248,14 @@ add_network_feed() {
 # shellcheck disable=SC2329
 add_http_feed() {
     local url="$1" extra="${2:-}" metadata
+    [[ "${aggregator_disabled:-false}" == true ]] && return 0
     check_feed_target http "$url" || return 0
     metadata="$(connection_metadata http "$url" "${3:-}" "${4:-}")"
     http_outputs+=("{\"url\":$(jstr "$url")${extra:+,$extra},${metadata},${output_filter_fields}}")
 }
 add_mqtt_feed() {
     local url="$1" extra="${2:-}" metadata
+    [[ "${aggregator_disabled:-false}" == true ]] && return 0
     check_feed_target mqtt "$url" || return 0
     metadata="$(connection_metadata mqtt "$url" "${3:-}" "${4:-}")"
     mqtt_outputs+=("{\"url\":$(jstr "$url")${extra:+,$extra},${metadata},${output_filter_fields}}")
@@ -461,11 +472,25 @@ fi
 # Add a number of well-known feeders:
 declare -A feeder_websites=() feeder_links=()
 sharing_json=""
+load_feeder() {
+    local feeder_file="$1" name
+    if [[ ! -f "${AGGREGATOR_STATE_FILE:-/data/aggregators.json}" ]]; then
+        source "$feeder_file"
+        return
+    fi
+    while IFS= read -r name; do
+        [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] && local "$name=${!name-}"
+    done < <(sed -n 's/^# WEB_CONFIG: //p' "$feeder_file" | jq -r '.env_vars[]? | select(type == "string")' 2>/dev/null)
+    local aggregator_disabled=false
+    aggregator_apply_state "$feeder_file"
+    source "$feeder_file"
+    if "$aggregator_disabled" && [[ "${feeder_file##*/}" == aiscatcher.feeder ]]; then sharing_json=""; fi
+}
 for feeder_file in /feeders/*.feeder; do
     [[ -f "$feeder_file" ]] || continue
     FEEDER_WEBSITE="" FEEDER_LINK="" FEEDER_METADATA_HOSTS=""
     unset FEEDER_UDP_HOST FEEDER_TCP_HOST FEEDER_HTML_HOST FEEDER_HTML_URL
-    source "$feeder_file"
+    load_feeder "$feeder_file"
     read -r -a feeder_hostnames <<< "$FEEDER_METADATA_HOSTS"
     for feeder_host in "${feeder_hostnames[@]}"; do
         feeder_websites["${feeder_host,,}"]="$FEEDER_WEBSITE"

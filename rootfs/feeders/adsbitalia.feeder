@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"ADSBItalia","url":"https://adsbitalia.it/marine/","instructions":"No signup is needed. Choose a station name.","fields":[{"name":"ADSBITALIA_STATION_ID","label":"Station name","required":true}],"enable_var":"","env_vars":["ADSBITALIA_STATION_ID","ADSBITALIA_UDP_HOST","ADSBITALIA_UDP_PORT"],"alternatives":"Set ADSBITALIA_STATION_ID=UDP for UDP identified by external IPv4; ADSBITALIA_UDP_HOST and ADSBITALIA_UDP_PORT override the destination. ADSBITALIA_UDP_HOST also changes the HTTP host."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["ADSBITALIA_STATION_ID"]]
 FEEDER_WEBSITE='ADSBItalia'
 FEEDER_LINK='https://adsbitalia.it/marine/'
 configure_feeder_host FEEDER_UDP_HOST ADSBITALIA_UDP_HOST ADSBITALIA_UDP_PORT 'feed.adsbitalia.it'

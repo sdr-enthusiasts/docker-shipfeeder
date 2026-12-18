@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"Pelyr","url":"https://dashboard.pelyr.com/","instructions":"Register your station and enter its station ID and feeder key.","fields":[{"name":"PELYR_STATION_ID","label":"Station ID","required":true},{"name":"PELYR_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["PELYR_STATION_ID","PELYR_FEEDER_KEY","PELYR_UDP_PORT","PELYR_UDP_HOST"],"alternatives":"Use the assigned PELYR_UDP_PORT for UDP instead; PELYR_UDP_HOST overrides the UDP host. HTTPS takes precedence when both credentials are set."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["PELYR_STATION_ID","PELYR_FEEDER_KEY"],["PELYR_UDP_PORT"],[{"host_port":"PELYR_UDP_HOST"}]]
 FEEDER_WEBSITE='Pelyr'
 FEEDER_LINK='https://pelyr.com/'
 configure_feeder_host FEEDER_UDP_HOST PELYR_UDP_HOST PELYR_UDP_PORT 'udp.pelyr.com'

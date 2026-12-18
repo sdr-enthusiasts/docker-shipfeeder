@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"Gangway AIS","url":"https://gangwayais.com/ais/feed/","instructions":"Register your station and enter its feeder key.","fields":[{"name":"GANGWAY_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["GANGWAY_FEEDER_KEY","GANGWAY_UDP_PORT","GANGWAY_UDP_HOST","GANGWAY_SHAREDATA"],"alternatives":"Use GANGWAY_UDP_PORT for dedicated UDP or GANGWAY_SHAREDATA=true for shared UDP. GANGWAY_UDP_HOST overrides the dedicated UDP and HTTPS host. HTTPS takes precedence over dedicated UDP, then shared UDP."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["GANGWAY_FEEDER_KEY"],["GANGWAY_UDP_PORT"],[{"host_port":"GANGWAY_UDP_HOST"}],["GANGWAY_SHAREDATA"]]
 FEEDER_WEBSITE='Gangway AIS'
 FEEDER_LINK='https://gangwayais.com/ais/feed/'
 configure_feeder_host FEEDER_UDP_HOST GANGWAY_UDP_HOST GANGWAY_UDP_PORT 'ais.gangway.app'

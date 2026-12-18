@@ -1,0 +1,85 @@
+#!/bin/bash
+
+aggregator_method_configured() {
+    local metadata="$1" alternatives="$2" enable_var="$3"
+    local alternative kind name value host port satisfied
+    while IFS= read -r alternative; do
+        satisfied=true
+        while IFS=$'\t' read -r kind name; do
+            if [[ ! "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] || ! jq -e --arg name "$name" '.env_vars | index($name) != null' <<< "$metadata" >/dev/null 2>&1; then
+                satisfied=false
+                break
+            fi
+            value="${!name:-}"
+            if [[ "$kind" == host_port ]]; then
+                host="${value%:*}" port="${value##*:}"
+                [[ "$value" == *:* && -n "$host" && -n "$port" ]] || satisfied=false
+            elif [[ "$name" == "$enable_var" || "$name" == *_SHAREDATA ]]; then
+                value="${value#"${value%%[![:space:]]*}"}"
+                value="${value%"${value##*[![:space:]]}"}"
+                case "${value,,}" in true|1|on|yes|enabled) ;; *) satisfied=false ;; esac
+            else
+                [[ -n "$value" ]] || satisfied=false
+            fi
+            "$satisfied" || break
+        done < <(jq -r '.[] | if type == "string" then ["value", .] elif type == "object" and (keys == ["host_port"]) then ["host_port", .host_port] else ["invalid", ""] end | @tsv' <<< "$alternative" 2>/dev/null)
+        "$satisfied" && return 0
+    done < <(jq -c '.[] | select(type == "array" and length > 0)' <<< "$alternatives" 2>/dev/null)
+    return 1
+}
+
+aggregator_apply_state() {
+    local feeder_file="$1" state_file="${AGGREGATOR_STATE_FILE:-/data/aggregators.json}"
+    local feeder_id metadata alternatives enabled name value enable_var alias_name
+    local ship_key_present=false ship_serial_present=false
+    aggregator_disabled=false
+    [[ -f "$state_file" ]] || return 0
+    feeder_id="${feeder_file##*/}"
+    feeder_id="${feeder_id%.feeder}"
+    metadata="$(sed -n 's/^# WEB_CONFIG: //p' "$feeder_file")"
+    [[ -n "$metadata" ]] || return 0
+    enabled="$(jq -r --arg id "$feeder_id" '.feeders[$id].enabled | if type == "boolean" then tostring else "missing" end' "$state_file" 2>/dev/null)" || return 0
+    [[ "$enabled" != missing ]] || return 0
+    [[ "$enabled" == false ]] && aggregator_disabled=true
+    if [[ "$feeder_id" == shipxplorer ]]; then
+        for alias_name in SHARING_KEY SX_SHARING_KEY SHIPXPLORER_SHARING_KEY; do
+            [[ -n "${!alias_name:-}" ]] && ship_key_present=true
+        done
+        for alias_name in SERIAL_NUMBER SX_SERIAL_NUMBER SHIPXPLORER_SERIAL_NUMBER; do
+            [[ -n "${!alias_name:-}" ]] && ship_serial_present=true
+        done
+    fi
+    enable_var="$(jq -r '.enable_var // "" | select(type == "string" and test("^[A-Z_][A-Z0-9_]*$"))' <<< "$metadata" 2>/dev/null)"
+    alternatives="$(sed -n 's/^# WEB_CONFIG_ENABLED: //p' "$feeder_file")"
+    if [[ "$enabled" == true ]] && aggregator_method_configured "$metadata" "$alternatives" "$enable_var"; then
+        return 0
+    fi
+    while IFS= read -r -d '' name && IFS= read -r -d '' value; do
+        [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
+        if "$aggregator_disabled"; then
+            [[ "$name" == *_HOST ]] || printf -v "$name" '%s' ''
+        elif [[ -z "${!name:-}" ]]; then
+            [[ "$name" == "$enable_var" ]] && continue
+            if [[ "$feeder_id" == shipxplorer ]]; then
+                case "$name" in
+                    SHARING_KEY|SX_SHARING_KEY|SHIPXPLORER_SHARING_KEY)
+                        "$ship_key_present" && continue ;;
+                    SERIAL_NUMBER|SX_SERIAL_NUMBER|SHIPXPLORER_SERIAL_NUMBER)
+                        "$ship_serial_present" && continue ;;
+                esac
+            fi
+            printf -v "$name" '%s' "$value"
+            export "${name?}"
+        fi
+    done < <(jq -jn --argjson metadata "$metadata" --slurpfile state "$state_file" --arg id "$feeder_id" --arg enabled "$enabled" '
+        ($metadata.env_vars // [])[] | select(type == "string") as $name |
+        (if $enabled == "true" and ($state[0].feeders[$id].values[$name] | type == "string") then $state[0].feeders[$id].values[$name] else "" end) as $value |
+        select(($name | index("\u0000") | not) and ($value | index("\u0000") | not)) |
+        $name, "\u0000", $value, "\u0000"' 2>/dev/null)
+    if [[ "$enabled" == true && -n "$enable_var" ]] && jq -e --arg name "$enable_var" '.env_vars | index($name) != null' <<< "$metadata" >/dev/null 2>&1 && ! aggregator_method_configured "$metadata" "$alternatives" "$enable_var"; then
+        if [[ -z "${!enable_var:-}" ]] || ! chk_enabled "${!enable_var}"; then
+            printf -v "$enable_var" '%s' true
+            export "${enable_var?}"
+        fi
+    fi
+}

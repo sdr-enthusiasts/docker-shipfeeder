@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Standalone configuration API for metadata-bearing feeder snippets."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MAX_BODY = 1024 * 1024
+MAX_VALUE = 4096
+REQUEST_TIMEOUT = 15
+ENV_NAME = re.compile(r"[A-Z_][A-Z0-9_]*\Z")
+FEEDER_ID = re.compile(r"[a-zA-Z0-9_-]+\Z")
+METADATA_KEYS = {"name", "url", "instructions", "fields", "enable_var", "env_vars", "env_enabled", "alternatives"}
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def parse_json(data):
+    return json.loads(data, object_pairs_hook=unique_object, parse_constant=lambda value: (_ for _ in ()).throw(ValueError("Invalid JSON constant")))
+
+
+def valid_metadata(metadata):
+    if not isinstance(metadata, dict) or set(metadata) != METADATA_KEYS:
+        return False
+    if any(not isinstance(metadata[key], str) or len(metadata[key]) > MAX_VALUE for key in ("name", "url", "instructions", "enable_var", "alternatives")):
+        return False
+    if not metadata["name"] or (metadata["url"] and (urlsplit(metadata["url"]).scheme not in ("http", "https") or not urlsplit(metadata["url"]).netloc)):
+        return False
+    variables = metadata["env_vars"]
+    fields = metadata["fields"]
+    if not isinstance(variables, list) or not all(isinstance(item, str) and ENV_NAME.fullmatch(item) for item in variables) or len(set(variables)) != len(variables):
+        return False
+    if metadata["enable_var"] and metadata["enable_var"] not in variables:
+        return False
+    alternatives = metadata["env_enabled"]
+    if not isinstance(alternatives, list) or not alternatives:
+        return False
+    for alternative in alternatives:
+        if not isinstance(alternative, list) or not alternative:
+            return False
+        for condition in alternative:
+            if isinstance(condition, str):
+                if condition not in variables:
+                    return False
+            elif not isinstance(condition, dict) or set(condition) != {"host_port"} or not isinstance(condition["host_port"], str) or condition["host_port"] not in variables:
+                return False
+    if not isinstance(fields, list):
+        return False
+    names = set()
+    for field in fields:
+        if not isinstance(field, dict) or set(field) != {"name", "label", "required"}:
+            return False
+        if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names:
+            return False
+        if not isinstance(field["label"], str) or len(field["label"]) > MAX_VALUE or type(field["required"]) is not bool:
+            return False
+        names.add(field["name"])
+    return True
+
+
+def discover_feeders(directory):
+    feeders = {}
+    for path in Path(directory).glob("*.feeder"):
+        if not FEEDER_ID.fullmatch(path.stem):
+            continue
+        contents = path.read_text(encoding="utf-8").splitlines()
+        lines = [line[len("# WEB_CONFIG: "):] for line in contents if line.startswith("# WEB_CONFIG: ")]
+        if not lines:
+            continue
+        enabled_lines = [line[len("# WEB_CONFIG_ENABLED: "):] for line in contents if line.startswith("# WEB_CONFIG_ENABLED: ")]
+        if len(lines) != 1 or len(enabled_lines) != 1:
+            raise ValueError("Invalid WEB_CONFIG metadata in " + path.name)
+        try:
+            metadata = parse_json(lines[0])
+            if not isinstance(metadata, dict) or "env_enabled" in metadata:
+                raise ValueError("Invalid WEB_CONFIG metadata")
+            metadata["env_enabled"] = parse_json(enabled_lines[0])
+            valid = valid_metadata(metadata)
+        except (ValueError, TypeError):
+            valid = False
+        if not valid:
+            raise ValueError("Invalid WEB_CONFIG metadata in " + path.name)
+        feeders[path.stem] = metadata
+    return dict(sorted(feeders.items(), key=lambda item: (item[1]["name"].casefold(), item[0])))
+
+
+class RestartError(Exception):
+    pass
+
+
+class ConfigStore:
+    def __init__(self, feeder_dir="/feeders", state_path="/data/aggregators.json", environ=None, restart=None):
+        self.feeders = discover_feeders(feeder_dir)
+        self.state_path = Path(state_path)
+        self.environ = os.environ if environ is None else environ
+        self.restart = restart if restart is not None else self.restart_aiscatcher
+        self.lock = threading.RLock()
+
+    @staticmethod
+    def restart_aiscatcher():
+        error = None
+        for service in ("aiscatcher", "sxfeeder"):
+            try:
+                subprocess.run(["s6-svc", "-t", "/run/service/" + service], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            except (OSError, subprocess.SubprocessError) as failure:
+                error = failure
+        if error is not None:
+            raise error
+
+    def read_state(self):
+        try:
+            with self.state_path.open(encoding="utf-8") as state_file:
+                state = parse_json(state_file.read())
+        except FileNotFoundError:
+            return {"feeders": {}}
+        if not isinstance(state, dict) or set(state) != {"feeders"} or not isinstance(state["feeders"], dict):
+            raise ValueError("Invalid saved configuration")
+        for feeder_id, entry in state["feeders"].items():
+            if not isinstance(feeder_id, str) or not isinstance(entry, dict) or set(entry) != {"enabled", "values"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict):
+                raise ValueError("Invalid saved configuration")
+            if any(not isinstance(key, str) or not isinstance(value, str) for key, value in entry["values"].items()):
+                raise ValueError("Invalid saved configuration")
+        return state
+
+    def get_config(self):
+        with self.lock:
+            state = self.read_state()["feeders"]
+            result = []
+            for feeder_id, metadata in self.feeders.items():
+                entry = state.get(feeder_id, {})
+                values = {key: value for key, value in entry.get("values", {}).items() if key in metadata["env_vars"]}
+                preset_vars = [key for key in metadata["env_vars"] if self.environ.get(key)]
+                for key in preset_vars:
+                    values[key] = self.environ[key]
+                def satisfied(condition):
+                    if isinstance(condition, dict):
+                        host, separator, port = self.environ.get(condition["host_port"], "").rpartition(":")
+                        return bool(host and separator and port)
+                    value = self.environ.get(condition, "")
+                    if condition == metadata["enable_var"] or condition.endswith("_SHAREDATA"):
+                        return value.strip().lower() in ("true", "1", "on", "yes", "enabled")
+                    return bool(value)
+
+                enabled = entry.get("enabled", any(all(satisfied(condition) for condition in alternative) for alternative in metadata["env_enabled"]))
+                result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
+            return {"feeders": result}
+
+    def save(self, payload):
+        if not isinstance(payload, dict) or set(payload) != {"feeders"} or not isinstance(payload["feeders"], dict):
+            raise ValueError("Expected an object containing feeders")
+        for feeder_id, entry in payload["feeders"].items():
+            if feeder_id not in self.feeders or not isinstance(entry, dict) or set(entry) != {"enabled", "values"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict):
+                raise ValueError("Invalid feeder configuration")
+            for key, value in entry["values"].items():
+                if key not in self.feeders[feeder_id]["env_vars"] or not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value:
+                    raise ValueError("Invalid feeder value")
+        with self.lock:
+            state = self.read_state()
+            for feeder_id, entry in payload["feeders"].items():
+                values = state["feeders"].get(feeder_id, {}).get("values", {}).copy()
+                if not any(self.environ.get(key) for key in self.feeders[feeder_id]["env_vars"]):
+                    for key, value in entry["values"].items():
+                        if entry["enabled"] or value or not values.get(key):
+                            values[key] = value
+                state["feeders"][feeder_id] = {"enabled": entry["enabled"], "values": values}
+            self.write_state(state)
+            try:
+                self.restart()
+            except (OSError, subprocess.SubprocessError) as error:
+                raise RestartError from error
+
+    def write_state(self, state):
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor, temporary = tempfile.mkstemp(prefix=".aggregators-", dir=self.state_path.parent)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as state_file:
+                os.fchmod(state_file.fileno(), 0o600)
+                json.dump(state, state_file, ensure_ascii=False, indent=2)
+                state_file.write("\n")
+                state_file.flush()
+                os.fsync(state_file.fileno())
+            os.replace(temporary, self.state_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+
+def make_handler(store, static_dir="/usr/share/shipfeeder"):
+    static_dir = Path(static_dir)
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(REQUEST_TIMEOUT)
+
+        def log_message(self, format, *args):
+            pass
+
+        def respond(self, status, data, content_type="application/json; charset=utf-8"):
+            if isinstance(data, dict):
+                data = json.dumps(data).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def origin_allowed(self):
+            origins = self.headers.get_all("Origin", [])
+            if not origins:
+                return True
+            if len(origins) != 1:
+                return False
+            try:
+                parsed = urlsplit(origins[0])
+                return bool(parsed.scheme in ("http", "https") and parsed.netloc.lower() == self.headers.get("Host", "").lower() and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment)
+            except ValueError:
+                return False
+
+        def do_GET(self):
+            if not self.origin_allowed():
+                self.respond(403, {"error": "Cross-origin request rejected"})
+                return
+            if self.path == "/api/config":
+                try:
+                    self.respond(200, store.get_config())
+                except (OSError, ValueError):
+                    self.respond(500, {"error": "Unable to read configuration"})
+                return
+            files = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+            if self.path not in files:
+                self.respond(404, {"error": "Not found"})
+                return
+            filename, content_type = files[self.path]
+            try:
+                self.respond(200, (static_dir / filename).read_bytes(), content_type)
+            except OSError:
+                self.respond(404, {"error": "Not found"})
+
+        def do_POST(self):
+            if self.path != "/api/config":
+                self.respond(404, {"error": "Not found"})
+                return
+            if not self.origin_allowed():
+                self.respond(403, {"error": "Cross-origin request rejected"})
+                return
+            if len(self.headers.get_all("Content-Type", [])) != 1 or self.headers.get_content_type() != "application/json":
+                self.respond(415, {"error": "Content-Type must be application/json"})
+                return
+            try:
+                lengths = self.headers.get_all("Content-Length", [])
+                if len(lengths) != 1 or not lengths[0].isdigit() or self.headers.get_all("Transfer-Encoding", []):
+                    raise ValueError("Invalid content length")
+                length = int(lengths[0])
+                if length > MAX_BODY:
+                    self.respond(413, {"error": "Request too large"})
+                    return
+                try:
+                    body = self.rfile.read(length)
+                except TimeoutError:
+                    self.respond(408, {"error": "Request timed out"})
+                    return
+                if len(body) != length:
+                    raise ValueError("Incomplete request")
+                payload = parse_json(body.decode("utf-8"))
+                store.save(payload)
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                self.respond(400, {"error": "Invalid configuration"})
+                return
+            except RestartError:
+                self.respond(500, {"error": "Configuration saved, but a feeder service restart failed"})
+                return
+            except (OSError, subprocess.SubprocessError):
+                self.respond(500, {"error": "Unable to save configuration"})
+                return
+            self.respond(200, {"ok": True})
+
+    return Handler
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Shipfeeder aggregator configuration server")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8088)
+    parser.add_argument("--feeders", default="/feeders")
+    parser.add_argument("--state", default="/data/aggregators.json")
+    parser.add_argument("--static", default="/usr/share/shipfeeder")
+    args = parser.parse_args()
+    store = ConfigStore(args.feeders, args.state)
+    with ThreadingHTTPServer((args.host, args.port), make_handler(store, args.static)) as server:
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

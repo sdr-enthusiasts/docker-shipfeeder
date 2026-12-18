@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"Skydex","url":"https://skydex.online/feed","instructions":"Choose AIS and obtain a station key.","fields":[{"name":"SKYDEX_FEEDER_KEY","label":"Station key","required":true}],"enable_var":"","env_vars":["SKYDEX_FEEDER_KEY"],"alternatives":""}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["SKYDEX_FEEDER_KEY"]]
 FEEDER_WEBSITE='Skydex'
 FEEDER_LINK='https://skydex.online/'
 FEEDER_HTML_HOST='skydex.online'

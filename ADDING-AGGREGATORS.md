@@ -17,6 +17,24 @@ Use a unique, uppercase aggregator prefix with no spaces or punctuation, followe
 ## Implementation
 
 1. Add a Bash snippet named `rootfs/feeders/<name>.feeder`, following the existing files in [`rootfs/feeders/`](rootfs/feeders/). The image copies it to `/feeders/<name>.feeder`, and AIS-catcher sources every `*.feeder` file at startup. No central script or hostname table edit is needed. The snippets run in the main script's shell, so use the existing helpers instead of adding a separate client or constructing command-line arguments.
+   Add exactly one single-line `# WEB_CONFIG: ` comment containing a JSON object so the web configuration service can discover the aggregator. For the fictional example below:
+
+   ```bash
+   # WEB_CONFIG: {"name":"Example AIS","url":"https://example.com/register","instructions":"Register and enter your station ID and feeder key.","fields":[{"name":"EXAMPLEAIS_STATION_ID","label":"Station ID","required":true},{"name":"EXAMPLEAIS_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"],"alternatives":""}
+   # WEB_CONFIG_ENABLED: [["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"]]
+   ```
+
+   The object must contain exactly these properties:
+
+   - `name`: non-empty display name; `url`: registration or service URL using HTTP/HTTPS, or an empty string; `instructions`: setup text.
+   - `fields`: array of objects with exactly `name` (environment variable), `label` (display text), and `required` (JSON boolean). Field names must be unique and included in `env_vars`. The `required` flags describe the preferred web method, even when alternate environment methods exist.
+   - `enable_var`: the opt-in environment variable controlled when enabled, or an empty string if none; a non-empty value must be in `env_vars`.
+   - `env_vars`: list of all environment variables belonging to this aggregator, including alternate ports, hosts, and opt-ins, even if they are not editable fields. Names must be unique uppercase environment variable names.
+   - `alternatives`: text describing alternate configuration and precedence, or an empty string.
+
+   Add exactly one single-line `# WEB_CONFIG_ENABLED: ` comment containing a non-empty JSON array of non-empty arrays. Each inner array is one complete environment feeding method: all its conditions must be satisfied, and any one method enables the aggregator by default. String conditions name variables in `env_vars` and require non-empty environment values. Variables ending in `_SHAREDATA` and the `enable_var` require a true value (`true`, `1`, `on`, `yes`, or `enabled`, case-insensitive). To describe a host override that supplies its own port via `configure_feeder_host`, use an object such as `{"host_port":"EXAMPLEAIS_UDP_HOST"}`; a bare hostname does not satisfy it. List every actual alternative, including legacy aliases and combinations of aliases, and omit optional settings that cannot enable feeding by themselves. The API exposes these rules as `env_enabled`.
+
+   Automatic enablement uses environment values only, not saved web values; an explicitly saved enabled or disabled state always takes precedence. For enabled aggregators, non-empty environment values take precedence over saved values and make the aggregator's web fields read-only; `enable_var` is set to true when enabled. Disabling suppresses the listed variables for that feeder without deleting saved values. Keep shared settings outside `env_vars` and mention them in `instructions` or `alternatives`. Add the comments to the new snippet, replace the fictional details with verified ones, and test discovery and configuration along with the feed itself.
 2. At the top of the snippet, set `FEEDER_WEBSITE` to the friendly service name and `FEEDER_LINK` to its public website. Use `FEEDER_UDP_HOST`, `FEEDER_TCP_HOST`, and `FEEDER_HTML_HOST` for the UDP, TCP, and HTTP/HTTPS destinations that the service actually uses. Reuse them in the feed logic; when two transports share a host, assign the second variable from the first. Use `FEEDER_HTML_URL` if a complete HTTP/HTTPS URL needs to be reused. The loader resets these variables before sourcing each snippet.
 
    Set `FEEDER_METADATA_HOSTS` to a space-separated list of unique hostnames associated with the service, reusing the transport variables where appropriate. This list **does not enable or send any feeds**: the loader uses it only to look up the friendly name and website when a user configures a generic feed to one of those hosts. It applies even when the built-in feed is disabled, and can include additional aliases. Do not list a shared hostname or IP address that belongs to another aggregator; leave the list empty if there is no unique hostname. The active snippet's name and link supply defaults for its own feed helpers, while explicit helper arguments override them. Unknown generic destinations fall back to their hostname and an inferred link.

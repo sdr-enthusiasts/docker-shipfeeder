@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"AIS Trail","url":"https://app.aistrail.com/stations/new","instructions":"Register your station without an account and enter its station key.","fields":[{"name":"AISTRAIL_FEEDER_KEY","label":"Station key","required":true}],"enable_var":"","env_vars":["AISTRAIL_FEEDER_KEY","AISTRAIL_UDP_PORT","AISTRAIL_UDP_HOST"],"alternatives":"Use the assigned AISTRAIL_UDP_PORT for UDP instead; AISTRAIL_UDP_HOST overrides the UDP host. Setting both the key and port sends duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["AISTRAIL_FEEDER_KEY"],["AISTRAIL_UDP_PORT"],[{"host_port":"AISTRAIL_UDP_HOST"}]]
 FEEDER_WEBSITE='AIS Trail'
 FEEDER_LINK='https://aistrail.com/'
 configure_feeder_host FEEDER_UDP_HOST AISTRAIL_UDP_HOST AISTRAIL_UDP_PORT 'feed.aistrail.com'

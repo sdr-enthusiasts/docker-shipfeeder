@@ -8,6 +8,7 @@ fi
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
+source "$repo_dir/rootfs/scripts/aggregator-state"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
 eval "$(sed -n '/^connection_metadata() {/,/^check_feed_target() {/p' "$script" | sed '$d')"
 eval "$(sed -n '/^configure_feeder_host() {/,/^if \[\[ -z "\$SDR_TYPE" \]\]; then/p' "$script" | sed '$d')"

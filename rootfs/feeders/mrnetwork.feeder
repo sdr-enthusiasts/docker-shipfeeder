@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"Marine Receiver Network","url":"https://mrnetwork.co.uk/","instructions":"Enter a UDP port assigned by Marine Receiver Network; the service may be offline.","fields":[{"name":"MRNETWORK_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["MRNETWORK_UDP_PORT","MRNETWORK_UDP_HOST","MRNETWORK_TCP_PORT","MRNETWORK_TCP_HOST"],"alternatives":"Use MRNETWORK_TCP_PORT for TCP instead. MRNETWORK_UDP_HOST and MRNETWORK_TCP_HOST override hosts; setting both ports can duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["MRNETWORK_UDP_PORT"],[{"host_port":"MRNETWORK_UDP_HOST"}],["MRNETWORK_TCP_PORT"],[{"host_port":"MRNETWORK_TCP_HOST"}]]
 FEEDER_WEBSITE='Marine Receiver Network'
 FEEDER_LINK='https://mrnetwork.co.uk/'
 configure_feeder_host FEEDER_UDP_HOST MRNETWORK_UDP_HOST MRNETWORK_UDP_PORT 'ingest.mrnetwork.co.uk'

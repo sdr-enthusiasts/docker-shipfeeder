@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"BoatBeacon","url":"https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/","instructions":"Share on the open UDP port without a key or assigned port.","fields":[],"enable_var":"BOATBEACON_SHAREDATA","env_vars":["BOATBEACON_SHAREDATA","BOATBEACON_UDP_PORT","BOATBEACON_UDP_HOST","BOATBEACON_TCP_PORT","BOATBEACON_TCP_HOST"],"alternatives":"Use an assigned BOATBEACON_UDP_PORT or BOATBEACON_TCP_PORT instead. BOATBEACON_UDP_HOST and BOATBEACON_TCP_HOST override hosts. UDP takes precedence over TCP and then the open port."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["BOATBEACON_SHAREDATA"],["BOATBEACON_UDP_PORT"],[{"host_port":"BOATBEACON_UDP_HOST"}],["BOATBEACON_TCP_PORT"],[{"host_port":"BOATBEACON_TCP_HOST"}]]
 FEEDER_WEBSITE='BoatBeacon'
 FEEDER_LINK='https://pocketmariner.com/'
 configure_feeder_host FEEDER_UDP_HOST BOATBEACON_UDP_HOST BOATBEACON_UDP_PORT 'boatbeaconapp.com'

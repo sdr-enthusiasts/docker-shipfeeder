@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"HPRadar","url":"https://hpradar.com/","instructions":"Obtain a UDP port from HPRadar and enter it here.","fields":[{"name":"HPRADAR_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["HPRADAR_UDP_PORT","HPRADAR_UDP_HOST","HPRADAR_TCP_PORT","HPRADAR_TCP_HOST"],"alternatives":"Use HPRADAR_TCP_PORT for TCP instead. HPRADAR_UDP_HOST and HPRADAR_TCP_HOST override hosts; setting both ports can duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["HPRADAR_UDP_PORT"],[{"host_port":"HPRADAR_UDP_HOST"}],["HPRADAR_TCP_PORT"],[{"host_port":"HPRADAR_TCP_HOST"}]]
 FEEDER_WEBSITE='HPRadar'
 FEEDER_LINK='https://hpradar.com/'
 configure_feeder_host FEEDER_UDP_HOST HPRADAR_UDP_HOST HPRADAR_UDP_PORT 'aisfeed.hpradar.com'
