@@ -216,6 +216,15 @@ class AggregatorTests(unittest.TestCase):
             host_conditions = [condition["host_port"] for alternative in metadata["env_enabled"] for condition in alternative if isinstance(condition, dict)]
             self.assertCountEqual(host_conditions, expected_hosts, feeder_id)
 
+        for feeder_id, variable in (
+            ("aiscatcher", "AISCATCHER_FEEDER_KEY"),
+            ("aistrail", "AISTRAIL_FEEDER_KEY"),
+            ("gangway", "GANGWAY_FEEDER_KEY"),
+            ("pelyr", "PELYR_FEEDER_KEY"),
+        ):
+            field = next(field for field in store.feeders[feeder_id]["fields"] if field["name"] == variable)
+            self.assertFalse(field["required"], feeder_id)
+
     def test_enabled_state_overrides_environment_and_saved_values_do_not_complete_it(self):
         self.store.save(self.post(False, {"TEST_KEY": "saved"}))
         self.environ["TEST_KEY"] = "environment"

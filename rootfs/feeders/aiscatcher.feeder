@@ -1,4 +1,4 @@
-# WEB_CONFIG: {"name":"AIS-Catcher","url":"https://www.aiscatcher.org/addstation_ac","instructions":"Register your station to obtain a sharing key.","fields":[{"name":"AISCATCHER_FEEDER_KEY","label":"Sharing key","required":true}],"enable_var":"","env_vars":["AISCATCHER_FEEDER_KEY","AISCATCHER_SHAREDATA"],"alternatives":"Set AISCATCHER_SHAREDATA=true if you cannot obtain a sharing key."}
+# WEB_CONFIG: {"name":"AIS-Catcher","url":"https://www.aiscatcher.org/addstation_ac","instructions":"Register your station to obtain a sharing key, or enable anonymous sharing.","fields":[{"name":"AISCATCHER_FEEDER_KEY","label":"Sharing key","required":false}],"enable_var":"","env_vars":["AISCATCHER_FEEDER_KEY","AISCATCHER_SHAREDATA"],"alternatives":"Set AISCATCHER_SHAREDATA=true if you cannot obtain a sharing key."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.

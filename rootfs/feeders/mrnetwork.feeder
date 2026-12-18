@@ -16,11 +16,7 @@ FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 if [[ -n "$MRNETWORK_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$MRNETWORK_UDP_PORT"; then MRNETWORK_UDP_PORT="${FEEDER_UDP_HOST}:$MRNETWORK_UDP_PORT"; fi
     add_udp_feed "$MRNETWORK_UDP_PORT"
-fi
-if [[ -n "$MRNETWORK_TCP_PORT" ]]; then
+elif [[ -n "$MRNETWORK_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$MRNETWORK_TCP_PORT"; then MRNETWORK_TCP_PORT="${FEEDER_TCP_HOST}:$MRNETWORK_TCP_PORT"; fi
     add_tcp_feed "$MRNETWORK_TCP_PORT"
-fi
-if [[ -n "$MRNETWORK_UDP_PORT" ]] && [[ -n "$MRNETWORK_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both MRNETWORK_UDP_PORT and MRNETWORK_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

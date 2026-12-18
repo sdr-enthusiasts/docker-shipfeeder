@@ -1,4 +1,4 @@
-# WEB_CONFIG: {"name":"AIS Trail","url":"https://app.aistrail.com/stations/new","instructions":"Register your station without an account and enter its station key.","fields":[{"name":"AISTRAIL_FEEDER_KEY","label":"Station key","required":true}],"enable_var":"","env_vars":["AISTRAIL_FEEDER_KEY","AISTRAIL_UDP_PORT","AISTRAIL_UDP_HOST"],"alternatives":"Use the assigned AISTRAIL_UDP_PORT for UDP instead; AISTRAIL_UDP_HOST overrides the UDP host. Setting both the key and port sends duplicate feeds."}
+# WEB_CONFIG: {"name":"AIS Trail","url":"https://app.aistrail.com/stations/new","instructions":"Register your station without an account and enter its station key, or use an assigned UDP port.","fields":[{"name":"AISTRAIL_FEEDER_KEY","label":"Station key","required":false}],"enable_var":"","env_vars":["AISTRAIL_FEEDER_KEY","AISTRAIL_UDP_PORT","AISTRAIL_UDP_HOST"],"alternatives":"Use the assigned AISTRAIL_UDP_PORT for UDP instead; AISTRAIL_UDP_HOST overrides the UDP host. Setting both the key and port sends duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
@@ -14,11 +14,7 @@ FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST $FEEDER_HTML_HOST"
 # AIS Trail:
 if [[ -n "$AISTRAIL_FEEDER_KEY" ]]; then
     add_http_feed "https://${FEEDER_HTML_HOST}/feed" "\"userpwd\":$(jstr "station:${AISTRAIL_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false"
-fi
-if [[ -n "$AISTRAIL_UDP_PORT" ]]; then
+elif [[ -n "$AISTRAIL_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$AISTRAIL_UDP_PORT"; then AISTRAIL_UDP_PORT="${FEEDER_UDP_HOST}:$AISTRAIL_UDP_PORT"; fi
     add_udp_feed "$AISTRAIL_UDP_PORT"
-fi
-if [[ -n "$AISTRAIL_FEEDER_KEY" ]] && [[ -n "$AISTRAIL_UDP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISTRAIL_FEEDER_KEY and AISTRAIL_UDP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

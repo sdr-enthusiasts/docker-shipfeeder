@@ -15,11 +15,7 @@ FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 if [[ -n "$AISFRIENDS_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$AISFRIENDS_UDP_PORT"; then AISFRIENDS_UDP_PORT="${FEEDER_UDP_HOST}:$AISFRIENDS_UDP_PORT"; fi
     add_udp_feed "$AISFRIENDS_UDP_PORT"
-fi
-if [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
+elif [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$AISFRIENDS_TCP_PORT"; then AISFRIENDS_TCP_PORT="${FEEDER_TCP_HOST}:$AISFRIENDS_TCP_PORT"; fi
     add_tcp_feed "$AISFRIENDS_TCP_PORT"
-fi
-if [[ -n "$AISFRIENDS_UDP_PORT" ]] && [[ -n "$AISFRIENDS_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISFRIENDS_UDP_PORT and AISFRIENDS_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

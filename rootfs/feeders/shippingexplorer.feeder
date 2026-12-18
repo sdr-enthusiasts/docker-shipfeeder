@@ -15,11 +15,7 @@ FEEDER_METADATA_HOSTS=''
 if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$SHIPPINGEXPLORER_UDP_PORT"; then SHIPPINGEXPLORER_UDP_PORT="${FEEDER_UDP_HOST}:$SHIPPINGEXPLORER_UDP_PORT"; fi
     add_udp_feed "$SHIPPINGEXPLORER_UDP_PORT"
-fi
-if [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
+elif [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$SHIPPINGEXPLORER_TCP_PORT"; then SHIPPINGEXPLORER_TCP_PORT="${FEEDER_TCP_HOST}:$SHIPPINGEXPLORER_TCP_PORT"; fi
     add_tcp_feed "$SHIPPINGEXPLORER_TCP_PORT"
-fi
-if [[ -n "$SHIPPINGEXPLORER_UDP_PORT" ]] && [[ -n "$SHIPPINGEXPLORER_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both SHIPPINGEXPLORER_UDP_PORT and SHIPPINGEXPLORER_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

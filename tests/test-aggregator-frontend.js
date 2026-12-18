@@ -26,6 +26,8 @@ test('environment presets show preferred fields and additional aliases without c
       const check = (condition, message) => { if (!condition) throw new Error(message); };
       const field = (id, name) => document.querySelector('#feeder-' + id + ' input[data-variable="' + name + '"]');
       await load();
+      check(document.querySelector('.subtitle').textContent === 'Aggregators defined in the container environment variables take precedence over values defined on this web page.', 'generic precedence subtitle is missing');
+      check(!document.querySelector('.alternatives'), 'aggregator alternatives should not be shown');
       let preferred = field('pelyr', 'PELYR_STATION_ID');
       check(preferred.value === 'saved station' && !preferred.disabled, 'saved preferred field is editable');
       check(preferred.parentElement.textContent.includes('Station ID') && preferred.parentElement.textContent.includes('PELYR_STATION_ID'), 'preferred label includes environment name');

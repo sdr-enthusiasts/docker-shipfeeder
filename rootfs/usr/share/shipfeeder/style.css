@@ -15,6 +15,7 @@ button, input { font: inherit; }
 .eyebrow { color: #26808c; margin: 0 0 7px; }
 h1 { color: #152f3e; font-size: 30px; line-height: 1.15; margin: 0; }
 .count { font-family: 'IBM Plex Mono', monospace; color: #637985; font-size: 12px; white-space: nowrap; }
+.subtitle { color: #596e78; line-height: 1.5; margin: -10px 0 24px; }
 .status { color: #596e78; margin: 0; }
 .status:empty { display: none; }
 .status.error { color: #a3312c; padding: 12px 14px; background: #fff1ef; border-left: 3px solid #bc463d; margin-bottom: 18px; }
@@ -38,7 +39,6 @@ input[type='radio'] { accent-color: #007a9d; margin: 0; width: 15px; height: 15p
 .field input:focus { border-color: #0788a6; box-shadow: 0 0 0 2px #c5ebf0; }
 .field input:disabled { background: #e8eef0; color: #657b84; cursor: not-allowed; }
 .notice { margin: 0 0 13px; padding: 9px 11px; color: #5b5326; background: #fff8da; border-left: 3px solid #d4ae39; font-size: 12px; line-height: 1.45; }
-.alternatives { margin: 12px 0 0; color: #72838a; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .action-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #c9d8dd; box-shadow: 0 -3px 16px #173a4a0a; }
 .action-inner { max-width: 1040px; min-height: 76px; margin: auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dirty-message { font-size: 13px; color: #6a7e86; }

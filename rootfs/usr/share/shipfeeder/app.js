@@ -104,7 +104,6 @@ function renderFeeder(feeder) {
     fields.append(label);
   }
   controls.append(fields);
-  if (feeder.alternatives) controls.append(node('p', 'alternatives', 'Alternatives: ' + feeder.alternatives));
   section.append(info, controls);
   section.addEventListener('input', refreshActions);
   section.addEventListener('change', refreshActions);
