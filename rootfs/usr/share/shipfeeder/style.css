@@ -16,9 +16,12 @@ button, input { font: inherit; }
 h1 { color: #152f3e; font-size: 30px; line-height: 1.15; margin: 0; }
 .count { font-family: 'IBM Plex Mono', monospace; color: #637985; font-size: 12px; white-space: nowrap; }
 .subtitle { color: #596e78; line-height: 1.5; margin: -10px 0 24px; }
-.status { color: #596e78; margin: 0; }
-.status:empty { display: none; }
-.status.error { color: #a3312c; padding: 12px 14px; background: #fff1ef; border-left: 3px solid #bc463d; margin-bottom: 18px; }
+.empty { color: #596e78; }
+.status { position: fixed; z-index: 2; top: 16px; right: 16px; width: min(440px, calc(100% - 32px)); max-height: calc(100vh - 120px); overflow: auto; display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; color: #174e42; background: #eef9f4; border: 1px solid #9dcdbc; border-left: 3px solid #368567; border-radius: 4px; box-shadow: 0 4px 16px #173a4a24; line-height: 1.45; overflow-wrap: anywhere; }
+.status[hidden] { display: none; }
+.status.error { color: #a3312c; background: #fff1ef; border-color: #e6b9b4; border-left-color: #bc463d; }
+.status span { flex: 1; min-width: 0; white-space: pre-line; }
+.status button { flex: none; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 22px; line-height: 1; padding: 0 2px; }
 .feeders { border-top: 1px solid #c8d7dc; }
 .feeder { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 28px; padding: 23px 0 25px; border-bottom: 1px solid #d5e0e3; }
 .feeder-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; }

@@ -20,3 +20,4 @@ elif chk_enabled "$SHIPFINDER_SHAREDATA"; then
 elif [[ -n "$SHIPFINDER_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$SHIPFINDER_TCP_PORT"; then SHIPFINDER_TCP_PORT="${FEEDER_TCP_HOST}:$SHIPFINDER_TCP_PORT"; fi
     add_tcp_feed "$SHIPFINDER_TCP_PORT"
+fi

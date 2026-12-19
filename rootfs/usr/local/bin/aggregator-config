@@ -102,6 +102,19 @@ class RestartError(Exception):
     pass
 
 
+def method_configured(metadata, values):
+    def satisfied(condition):
+        if isinstance(condition, dict):
+            host, separator, port = values.get(condition["host_port"], "").rpartition(":")
+            return bool(host and separator and port)
+        value = values.get(condition, "")
+        if condition == metadata["enable_var"] or condition.endswith("_SHAREDATA"):
+            return value.strip().lower() in ("true", "1", "on", "yes", "enabled")
+        return bool(value)
+
+    return any(all(satisfied(condition) for condition in alternative) for alternative in metadata["env_enabled"])
+
+
 class ConfigStore:
     def __init__(self, feeder_dir="/feeders", state_path="/data/aggregators.json", environ=None, restart=None):
         self.feeders = discover_feeders(feeder_dir)
@@ -150,16 +163,7 @@ class ConfigStore:
                 preset_vars = [key for key in metadata["env_vars"] if self.environ.get(key)]
                 for key in preset_vars:
                     values[key] = self.environ[key]
-                def satisfied(condition):
-                    if isinstance(condition, dict):
-                        host, separator, port = self.environ.get(condition["host_port"], "").rpartition(":")
-                        return bool(host and separator and port)
-                    value = self.environ.get(condition, "")
-                    if condition == metadata["enable_var"] or condition.endswith("_SHAREDATA"):
-                        return value.strip().lower() in ("true", "1", "on", "yes", "enabled")
-                    return bool(value)
-
-                enabled = entry.get("enabled", any(all(satisfied(condition) for condition in alternative) for alternative in metadata["env_enabled"]))
+                enabled = entry.get("enabled", method_configured(metadata, self.environ))
                 result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
             return {"feeders": result, "version": self.version}
 
@@ -174,18 +178,51 @@ class ConfigStore:
                     raise ValueError("Invalid feeder value")
         with self.lock:
             state = self.read_state()
+            rejected = []
+            applied = 0
             for feeder_id, entry in payload["feeders"].items():
+                metadata = self.feeders[feeder_id]
                 values = state["feeders"].get(feeder_id, {}).get("values", {}).copy()
-                if not any(self.environ.get(key) for key in self.feeders[feeder_id]["env_vars"]):
+                environment = {key: self.environ[key] for key in metadata["env_vars"] if self.environ.get(key)}
+                environment_complete = method_configured(metadata, {key: value if value.strip() else "" for key, value in environment.items()})
+                if not environment:
                     for key, value in entry["values"].items():
                         if entry["enabled"] or value or not values.get(key):
                             values[key] = value
+                if entry["enabled"] and not environment_complete:
+                    effective = {} if method_configured(metadata, environment) else {key: value for key, value in values.items() if key != metadata["enable_var"]}
+                    if feeder_id == "shipxplorer":
+                        for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):
+                            if any(self.environ.get(key) for key in aliases):
+                                for key in aliases:
+                                    effective.pop(key, None)
+                    effective.update(environment)
+                    effective = {key: value if value.strip() else "" for key, value in effective.items()}
+                    required = [field for field in metadata["fields"] if field["required"] and not effective.get(field["name"])]
+                    implicit = dict(effective)
+                    if metadata["enable_var"]:
+                        implicit[metadata["enable_var"]] = "true"
+                    if not method_configured(metadata, effective) and (required or not method_configured(metadata, implicit)):
+                        fields = metadata["fields"]
+                        field_names = {field["name"] for field in fields}
+                        preferred = [alternative for alternative in metadata["env_enabled"] if all(isinstance(condition, str) and condition in field_names for condition in alternative)]
+                        present = dict(effective)
+                        if feeder_id == "shipxplorer":
+                            for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):
+                                if any(effective.get(key) for key in aliases):
+                                    present[aliases[-1]] = "true"
+                        missing = min(([field for field in fields if field["name"] in alternative and not present.get(field["name"])] for alternative in preferred), key=len, default=required or [field for field in fields if not present.get(field["name"])])
+                        rejected.append({"id": feeder_id, "name": metadata["name"], "missing": [field["label"] for field in missing]})
+                        continue
                 state["feeders"][feeder_id] = {"enabled": entry["enabled"], "values": values}
-            self.write_state(state)
-            try:
-                self.restart()
-            except (OSError, subprocess.SubprocessError) as error:
-                raise RestartError from error
+                applied += 1
+            if applied:
+                self.write_state(state)
+                try:
+                    self.restart()
+                except (OSError, subprocess.SubprocessError) as error:
+                    raise RestartError from error
+            return {"rejected": rejected, "applied": applied}
 
     def write_state(self, state):
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -283,7 +320,7 @@ def make_handler(store, static_dir="/usr/share/shipfeeder"):
                 if len(body) != length:
                     raise ValueError("Incomplete request")
                 payload = parse_json(body.decode("utf-8"))
-                store.save(payload)
+                result = store.save(payload)
             except (ValueError, UnicodeDecodeError, RecursionError):
                 self.respond(400, {"error": "Invalid configuration"})
                 return
@@ -293,7 +330,7 @@ def make_handler(store, static_dir="/usr/share/shipfeeder"):
             except (OSError, subprocess.SubprocessError):
                 self.respond(500, {"error": "Unable to save configuration"})
                 return
-            self.respond(200, {"ok": True})
+            self.respond(200, {"ok": True, **result})
 
     return Handler
 

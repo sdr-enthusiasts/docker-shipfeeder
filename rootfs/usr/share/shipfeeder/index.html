@@ -20,9 +20,13 @@
       <span id="count" class="count"></span>
     </div>
     <p class="subtitle">Aggregators defined in the container environment variables take precedence over values defined on this web page.</p>
-    <p id="status" class="status" role="status" aria-live="polite">Loading aggregators...</p>
+    <p id="empty" class="empty" hidden>No aggregators with web configuration metadata were found.</p>
     <div id="feeders" class="feeders"></div>
   </main>
+  <div id="status" class="status" hidden>
+    <span id="status-message" role="status" aria-live="polite" aria-atomic="true"></span>
+    <button id="dismiss-status" type="button" aria-label="Dismiss notification" title="Dismiss notification">&times;</button>
+  </div>
   <div class="action-bar">
     <div class="action-inner">
       <span id="dirty-message" class="dirty-message" aria-live="polite">No unsaved changes</span>
