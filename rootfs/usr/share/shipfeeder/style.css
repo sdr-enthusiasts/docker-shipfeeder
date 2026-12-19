@@ -47,6 +47,8 @@ input[type='radio'] { accent-color: #007a9d; margin: 0; width: 15px; height: 15p
 .button:disabled { opacity: .48; cursor: not-allowed; }
 .secondary { color: #31505d; border: 1px solid #b8cbd1; background: #fff; }
 .primary { color: #fff; border: 1px solid #086589; background: #087ba2; }
+.footer { max-width: 1040px; margin: 0 auto; padding: 22px 28px 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; color: #6a7e86; font-size: 12px; }
+.footer a { color: #006d9d; }
 @media (max-width: 620px) {
   .topbar-inner { padding: 0 18px; }
   .content { padding: 27px 18px; }

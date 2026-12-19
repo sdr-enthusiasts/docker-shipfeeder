@@ -6,6 +6,7 @@ const count = document.getElementById('count');
 const dirtyMessage = document.getElementById('dirty-message');
 const saveButton = document.getElementById('save');
 const discardButton = document.getElementById('discard');
+const version = document.getElementById('version');
 let feeders = [];
 let baseline = {};
 let saving = false;
@@ -124,6 +125,7 @@ async function load() {
     if (!response.ok) throw new Error('Unable to load configuration.');
     const data = await response.json();
     feeders = data.feeders;
+    version.textContent = data.version || 'unknown';
     render();
   } catch (error) {
     showStatus(error.message || 'Unable to load configuration.', true);

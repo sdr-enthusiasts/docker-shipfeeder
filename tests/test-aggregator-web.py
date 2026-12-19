@@ -89,6 +89,10 @@ class AggregatorTests(unittest.TestCase):
         self.assertEqual(view["preset_vars"], [])
         self.assertFalse(view["preset"])
 
+    def test_configuration_includes_container_version(self):
+        self.assertIn("version", self.store.get_config())
+        self.assertTrue(self.store.get_config()["version"])
+
     def test_preset_locks_all_saved_values_on_disable(self):
         original = {"TEST_KEY": "saved", "TEST_OPTIONAL": "saved optional"}
         for variable in metadata()["env_vars"]:
@@ -328,7 +332,7 @@ class AggregatorTests(unittest.TestCase):
         fetches = re.findall(r"\bfetch\(\s*(['\"])(.*?)\1", script)
         self.assertEqual(len(fetches), len(re.findall(r"\bfetch\s*\(", script)))
         self.assertEqual(len(fetches), 2)
-        self.assertCountEqual(page.urls, ["style.css", "app.js", "./"])
+        self.assertCountEqual(page.urls, ["style.css", "app.js", "./", "https://github.com/sdr-enthusiasts/docker-shipfeeder"])
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(self.store, STATIC))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -345,6 +349,8 @@ class AggregatorTests(unittest.TestCase):
                 for target in page.urls + [url for _, url in fetches]:
                     with self.subTest(base=base, target=target):
                         parsed = urlsplit(target)
+                        if parsed.scheme or parsed.netloc:
+                            continue
                         self.assertFalse(parsed.scheme or parsed.netloc or target.startswith("/"))
                         resolved = urlsplit(urljoin(base, target))
                         self.assertTrue(resolved.path.startswith(prefix))

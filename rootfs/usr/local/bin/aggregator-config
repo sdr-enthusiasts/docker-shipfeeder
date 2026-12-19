@@ -106,6 +106,10 @@ class ConfigStore:
     def __init__(self, feeder_dir="/feeders", state_path="/data/aggregators.json", environ=None, restart=None):
         self.feeders = discover_feeders(feeder_dir)
         self.state_path = Path(state_path)
+        try:
+            self.version = Path("/.CONTAINER_VERSION").read_text(encoding="utf-8").strip() or "unknown"
+        except FileNotFoundError:
+            self.version = "unknown"
         self.environ = os.environ if environ is None else environ
         self.restart = restart if restart is not None else self.restart_aiscatcher
         self.lock = threading.RLock()
@@ -157,7 +161,7 @@ class ConfigStore:
 
                 enabled = entry.get("enabled", any(all(satisfied(condition) for condition in alternative) for alternative in metadata["env_enabled"]))
                 result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
-            return {"feeders": result}
+            return {"feeders": result, "version": self.version}
 
     def save(self, payload):
         if not isinstance(payload, dict) or set(payload) != {"feeders"} or not isinstance(payload["feeders"], dict):

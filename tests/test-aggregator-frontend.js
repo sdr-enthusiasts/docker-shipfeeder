@@ -18,7 +18,7 @@ test('environment presets show preferred fields and additional aliases without c
     }];
     window.fetch = async (url, options = {}) => {
       if (options.method === 'POST') window.posted = JSON.parse(options.body);
-      return {ok: true, json: async () => options.method === 'POST' ? {} : {feeders: window.fixture}};
+      return {ok: true, json: async () => options.method === 'POST' ? {} : {feeders: window.fixture, version: 'test-version'}};
     };
   `;
   const checks = `
@@ -28,6 +28,7 @@ test('environment presets show preferred fields and additional aliases without c
       await load();
       check(document.querySelector('.subtitle').textContent === 'Aggregators defined in the container environment variables take precedence over values defined on this web page.', 'generic precedence subtitle is missing');
       check(!document.querySelector('.alternatives'), 'aggregator alternatives should not be shown');
+      check(document.getElementById('version').textContent === 'test-version', 'container version is missing');
       let preferred = field('pelyr', 'PELYR_STATION_ID');
       check(preferred.value === 'saved station' && !preferred.disabled, 'saved preferred field is editable');
       check(preferred.parentElement.textContent.includes('Station ID') && preferred.parentElement.textContent.includes('PELYR_STATION_ID'), 'preferred label includes environment name');
