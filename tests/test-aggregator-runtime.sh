@@ -55,7 +55,7 @@ printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
         shipxplorer:{enabled:true,values:{SHIPXPLORER_SHARING_KEY:"web-key",SHIPXPLORER_SERIAL_NUMBER:"web-serial"}}
     }}' > "$AGGREGATOR_STATE_FILE"
     unset PELYR_STATION_ID PELYR_FEEDER_KEY
-    PELYR_UDP_PORT=1234 GANGWAY_SHAREDATA=true SHIPFINDER_TCP_PORT=5678 SHIPXPLORER_UDP_PORT=6789
+    PELYR_UDP_PORT=1234 SHIPFINDER_TCP_PORT=5678 SHIPXPLORER_UDP_PORT=6789
     udp_outputs=() tcp_outputs=() http_outputs=() mqtt_outputs=()
     eval "$loader"
     printf '%s\n' "${http_outputs[@]}" | jq -s -e '[.[] | select(.description == "Pelyr" or .description == "Gangway AIS")] | length == 0' >/dev/null
@@ -84,13 +84,13 @@ printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
     PELYR_UDP_HOST='override.test:' PELYR_STATION_ID='env-station'
     aggregator_apply_state "$repo_dir/rootfs/feeders/pelyr.feeder"
     [[ "$PELYR_STATION_ID" == env-station && "$PELYR_FEEDER_KEY" == web-key ]]
-    GANGWAY_SHAREDATA=false
+    GANGWAY_UDP_PORT=1234
     aggregator_apply_state "$repo_dir/rootfs/feeders/gangway.feeder"
-    [[ "$GANGWAY_FEEDER_KEY" == web-key ]]
+    [[ "$GANGWAY_FEEDER_KEY" == web-key && "$GANGWAY_UDP_PORT" == 1234 ]]
     unset GANGWAY_FEEDER_KEY
-    GANGWAY_SHAREDATA=' YES '
+    unset GANGWAY_UDP_PORT
     aggregator_apply_state "$repo_dir/rootfs/feeders/gangway.feeder"
-    [[ -z "${GANGWAY_FEEDER_KEY:-}" ]]
+    [[ -z "${GANGWAY_FEEDER_KEY:-}${GANGWAY_UDP_PORT:-}" ]]
     aggregator_apply_state "$repo_dir/rootfs/feeders/shipfinder.feeder"
     [[ "$SHIPFINDER_TCP_PORT" == 5678 && -z "${SHIPFINDER_SHAREDATA:-}" ]]
     BOATBEACON_SHAREDATA=false

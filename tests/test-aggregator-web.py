@@ -227,7 +227,7 @@ class AggregatorTests(unittest.TestCase):
             "aprsfi": [["APRSFI_STATION_ID", "APRSFI_FEEDER_KEY"]],
             "arksignal": [["ARKSIGNAL_FEEDER_KEY"]],
             "boatbeacon": [["BOATBEACON_SHAREDATA"], ["BOATBEACON_UDP_PORT"], ["BOATBEACON_TCP_PORT"]],
-            "gangway": [["GANGWAY_FEEDER_KEY"], ["GANGWAY_UDP_PORT"], ["GANGWAY_SHAREDATA"]],
+            "gangway": [["GANGWAY_FEEDER_KEY"], ["GANGWAY_UDP_PORT"]],
             "hpradar": [["HPRADAR_UDP_PORT"], ["HPRADAR_TCP_PORT"]],
             "marinetraffic": [["MARINETRAFFIC_UDP_PORT"], ["MARINETRAFFIC_TCP_PORT"]],
             "mastchain": [["MASTCHAIN_STATION_ID", "MASTCHAIN_FEEDER_KEY"]],
@@ -252,6 +252,8 @@ class AggregatorTests(unittest.TestCase):
             plain = [alternative for alternative in metadata["env_enabled"] if all(isinstance(condition, str) for condition in alternative)]
             self.assertCountEqual(plain, alternatives, feeder_id)
             expected_hosts = {variable.removesuffix("_PORT") + "_HOST" for alternative in alternatives for variable in alternative if variable.endswith(("_UDP_PORT", "_TCP_PORT"))}
+            if feeder_id == "gangway":
+                expected_hosts.discard("GANGWAY_UDP_HOST")
             expected_hosts &= set(metadata["env_vars"])
             host_conditions = [condition["host_port"] for alternative in metadata["env_enabled"] for condition in alternative if isinstance(condition, dict)]
             self.assertCountEqual(host_conditions, expected_hosts, feeder_id)
