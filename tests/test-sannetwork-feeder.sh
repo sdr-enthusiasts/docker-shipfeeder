@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034,SC2016
 set -eo pipefail
 
 : "${SANNETWORK_TCP_PORT:?set SANNETWORK_TCP_PORT to run this test}"

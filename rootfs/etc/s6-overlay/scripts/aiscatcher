@@ -195,6 +195,8 @@ check_feed_target() {
     fi
 }
 
+# Called from the sourced /feeders/*.feeder snippets.
+# shellcheck disable=SC2329
 configure_feeder_host() {
     local feeder_host_var="$1" override_host_var="$2" feeder_port_var="$3" default_host="$4"
     local host="${!override_host_var:-$default_host}"
