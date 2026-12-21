@@ -105,8 +105,16 @@ function renderFeeder(feeder) {
     const label = node('label', 'field');
     const fieldLabel = node('span', 'field-label', field.label);
     if (field.required) fieldLabel.append(node('span', 'required', ' *'));
-    const input = node('input');
-    input.type = 'text';
+    const input = field.type === 'select' ? node('select') : node('input');
+    if (field.type === 'select') {
+      for (const option of field.options) {
+        const element = node('option', '', option.label);
+        element.value = option.value;
+        input.append(element);
+      }
+    } else {
+      input.type = 'text';
+    }
     input.autocomplete = 'off';
     input.maxLength = 4096;
     input.dataset.variable = field.name;

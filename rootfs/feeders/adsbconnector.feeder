@@ -1,0 +1,36 @@
+# WEB_CONFIG: {"name":"ADSB Connector","url":"","instructions":"Connect an external ADS-B source to display aircraft on the AIS map.","fields":[{"name":"ADSB_CONNECTOR_HOST","label":"ADSB source host","required":true},{"name":"ADSB_CONNECTOR_PORT","label":"ADSB source port","required":true},{"name":"ADSB_CONNECTOR_FORMAT","label":"ADSB source format","required":true,"type":"select","options":[{"value":"beast","label":"Beast"},{"value":"raw1090","label":"Raw 1090"}]},{"name":"ADSB_CONNECTOR_DESCRIPTION","label":"Description","required":false}],"enable_var":"","env_vars":["ADSB_CONNECTOR_HOST","ADSB_CONNECTOR_PORT","ADSB_CONNECTOR_FORMAT","ADSB_CONNECTOR_DESCRIPTION"],"alternatives":"Set the ADSB source host, port, and format. The legacy ADSB_CONNECTOR value is also supported."}
+# FEEDER_WEBSITE: Friendly service name shown in connection metadata.
+# FEEDER_LINK: Public service website shown in connection metadata.
+# FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["ADSB_CONNECTOR_HOST","ADSB_CONNECTOR_PORT","ADSB_CONNECTOR_FORMAT"]]
+
+# ADS-B connector becomes an additional RTLTCP receiver (beast/raw1090 protocol).
+# The legacy ADSB_CONNECTOR format remains supported when the individual fields are absent.
+if [[ -n "${ADSB_CONNECTOR_HOST:-}${ADSB_CONNECTOR_PORT:-}${ADSB_CONNECTOR_FORMAT:-}${ADSB_CONNECTOR_DESCRIPTION:-}" ]]; then
+    adsb_protocol="${ADSB_CONNECTOR_FORMAT:-}"
+    adsb_host="${ADSB_CONNECTOR_HOST:-}"
+    adsb_port="${ADSB_CONNECTOR_PORT:-}"
+    adsb_description="${ADSB_CONNECTOR_DESCRIPTION:-}"
+else
+    readarray -d, -t connector <<< "${ADSB_CONNECTOR:-}"
+    adsb_protocol="${connector[0]//$'\n'/}"
+    adsb_host="${connector[1]//$'\n'/}"
+    adsb_port="${connector[2]//$'\n'/}"
+    adsb_description="${connector[3]//$'\n'/}"
+fi
+adsb_description="${adsb_description:-ADSB Input}"
+if [[ -n "$adsb_protocol" && -n "$adsb_host" && -n "$adsb_port" ]]; then
+    if [[ ! "$adsb_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$adsb_port < 1 || 10#$adsb_port > 65535 )); then
+        "${s6wrap[@]}" echo "[ERROR] Invalid ADSB_CONNECTOR port"
+        exit 1
+    fi
+    if [[ "$adsb_protocol" != beast && "$adsb_protocol" != raw1090 ]]; then
+        "${s6wrap[@]}" echo "[ERROR] Invalid ADSB_CONNECTOR format"
+        exit 1
+    fi
+    if [[ -n "$FEEDER_LAT" && -n "$FEEDER_LONG" ]]; then
+        additional_receiver_entries+=("{\"input\":\"RTLTCP\",\"description\":$(jstr "$adsb_description"),\"rtltcp\":{\"protocol\":$(jstr "$adsb_protocol"),\"host\":$(jstr "$adsb_host"),\"port\":$((10#$adsb_port))},\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG")}")
+    else
+        additional_receiver_entries+=("{\"input\":\"RTLTCP\",\"description\":$(jstr "$adsb_description"),\"rtltcp\":{\"protocol\":$(jstr "$adsb_protocol"),\"host\":$(jstr "$adsb_host"),\"port\":$((10#$adsb_port))}}")
+    fi
+fi

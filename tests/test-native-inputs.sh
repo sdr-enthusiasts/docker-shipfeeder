@@ -63,7 +63,7 @@ if generate_inputs '' ':9988::Bad:description' >/dev/null; then
     exit 1
 fi
 
-adsb_parser="$(sed -n '/^# ADSB connector becomes/,/^# Assemble the final JSON/p' "$script")"
+adsb_parser="$(sed -n '/^# ADS-B connector becomes/,$p' "$repo_dir/rootfs/feeders/adsbconnector.feeder")"
 generate_adsb() (
     set +eu
     eval "$json_helpers"
@@ -85,6 +85,10 @@ for invalid_port in 0 65536 notaport; do
         exit 1
     fi
 done
+if generate_adsb 'invalid,readsb,30005' '' '' >/dev/null; then
+    printf 'Unexpectedly accepted ADS-B format\n' >&2
+    exit 1
+fi
 
 # shellcheck disable=SC2016
 sdr_parser="$(sed -n '/^# Build the primary SDR receiver/,/^if \[\[ -n "${AISCATCHER_MQTT_URL}" \]\]; then/p' "$script" | sed '$d')"

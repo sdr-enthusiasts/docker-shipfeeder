@@ -62,11 +62,25 @@ def valid_metadata(metadata):
         return False
     names = set()
     for field in fields:
-        if not isinstance(field, dict) or set(field) != {"name", "label", "required"}:
+        if not isinstance(field, dict) or not set(field).issubset({"name", "label", "required", "type", "options"}) or not {"name", "label", "required"}.issubset(field):
             return False
         if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names:
             return False
         if not isinstance(field["label"], str) or len(field["label"]) > MAX_VALUE or type(field["required"]) is not bool:
+            return False
+        field_type = field.get("type", "text")
+        if field_type not in ("text", "select"):
+            return False
+        if field_type == "select":
+            options = field.get("options")
+            if not isinstance(options, list) or not options or any(
+                not isinstance(option, dict) or set(option) != {"value", "label"} or
+                not isinstance(option["value"], str) or not option["value"] or
+                not isinstance(option["label"], str) or not option["label"]
+                for option in options
+            ):
+                return False
+        elif "options" in field or "type" in field:
             return False
         names.add(field["name"])
     return True

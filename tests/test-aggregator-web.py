@@ -216,6 +216,7 @@ class AggregatorTests(unittest.TestCase):
         store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
         expected = {
             "adsbitalia": [["ADSBITALIA_STATION_ID"]],
+            "adsbconnector": [["ADSB_CONNECTOR_HOST", "ADSB_CONNECTOR_PORT", "ADSB_CONNECTOR_FORMAT"]],
             "airframes": [["AIRFRAMES_STATION_ID"]],
             "aiscatcher": [["AISCATCHER_FEEDER_KEY"], ["AISCATCHER_SHAREDATA"]],
             "aiscommons": [["AISCOMMONS_UDP_PORT"], ["AISCOMMONS_SHAREDATA"]],
@@ -266,6 +267,10 @@ class AggregatorTests(unittest.TestCase):
         ):
             field = next(field for field in store.feeders[feeder_id]["fields"] if field["name"] == variable)
             self.assertFalse(field["required"], feeder_id)
+
+        adsb_fields = {field["name"]: field for field in store.feeders["adsbconnector"]["fields"]}
+        self.assertEqual(adsb_fields["ADSB_CONNECTOR_FORMAT"]["type"], "select")
+        self.assertEqual([option["value"] for option in adsb_fields["ADSB_CONNECTOR_FORMAT"]["options"]], ["beast", "raw1090"])
 
     def test_enabled_state_overrides_environment_and_saved_values_do_not_complete_it(self):
         self.store.save(self.post(False, {"TEST_KEY": "saved"}))
