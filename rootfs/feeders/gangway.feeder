@@ -1,15 +1,17 @@
+# WEB_CONFIG: {"name":"Gangway AIS","url":"https://gangwayais.com/ais/feed/","instructions":"Register your station and enter its feeder key, or use a UDP port.","fields":[{"name":"GANGWAY_FEEDER_KEY","label":"Feeder key","required":false},{"name":"GANGWAY_UDP_PORT","label":"UDP port","required":false}],"enable_var":"","env_vars":["GANGWAY_FEEDER_KEY","GANGWAY_UDP_PORT","GANGWAY_UDP_HOST"],"alternatives":"Use GANGWAY_UDP_PORT for dedicated UDP. GANGWAY_UDP_HOST overrides the dedicated UDP and HTTPS host. HTTPS takes precedence over dedicated UDP when both are configured."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["GANGWAY_FEEDER_KEY"],["GANGWAY_UDP_PORT"]]
 FEEDER_WEBSITE='Gangway AIS'
 FEEDER_LINK='https://gangwayais.com/ais/feed/'
 configure_feeder_host FEEDER_UDP_HOST GANGWAY_UDP_HOST GANGWAY_UDP_PORT 'ais.gangway.app'
 FEEDER_HTML_HOST="$FEEDER_UDP_HOST"
 FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST gangwayais.com"
 
-# Gangway AIS: prefer HTTP, then a dedicated UDP port, then the shared UDP port.
+# Gangway AIS: prefer HTTP, then dedicated UDP, then the legacy shared UDP fallback.
 if [[ -n "$GANGWAY_FEEDER_KEY" ]]; then
     add_http_feed "https://${FEEDER_HTML_HOST}/api/ingest?key=${GANGWAY_FEEDER_KEY}" '"interval":30,"gzip":true,"response":false'
 elif [[ -n "$GANGWAY_UDP_PORT" ]]; then

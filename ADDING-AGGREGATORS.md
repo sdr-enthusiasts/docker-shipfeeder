@@ -1,84 +1,269 @@
 # Adding an AIS aggregator
 
-This guide is for AIS aggregator operators and contributors who want to add a built-in feed to Shipfeeder. Please open a pull request (PR) with the integration, documentation, and tests described below.
+This guide explains how to add a built-in AIS aggregator integration to Shipfeeder. A
+complete integration includes the feeder snippet, web configuration metadata,
+documentation, examples, and tests. Do not implement an integration from guesses:
+verify every service-specific fact from authoritative documentation or ask the
+maintainer for it.
 
-## Feed requirements
+## Integration rules
 
-1. Prefer **HTTP/HTTPS**, especially HTTPS for credentials. If HTTP is unavailable, prefer a **personal UDP port** assigned to each station. Use a **generic shared UDP port** only when neither of the first two is available. The order of preference is HTTP >> personal UDP port >> generic UDP port.
-2. For HTTP, configure AIS-catcher with `"gzip":true` if the server supports gzip, `"response":false`, and `"interval":30` or greater, in seconds. Do not copy shorter intervals from older integrations. Confirm the endpoint accepts AIS-catcher's output format and compression before submitting.
-3. HTTP feeds may use a station ID and feeder key. Provide these directly to the user through your service's registration or dashboard, and explain how to obtain them. The user supplies them as Docker Compose environment variables. Support only the credentials actually required by your service.
-4. Do not require Shipfeeder to implement token acquisition, refresh, login flows, or other complicated credential retrieval schemes. Your service must provide any required station ID and feeder key for the user to enter. Do not hard-code or commit real credentials, or print them in logs or PRs.
-5. Document the ingest endpoint, transport, required data format and authentication, the registration URL, and whether gzip is supported. Prefer a single transport; if multiple options are supported, avoid silently sending duplicate feeds and explain which takes precedence.
+1. Prefer transports in this order: **HTTP/HTTPS**, assigned per-station **UDP**,
+   then **TCP**. If an aggregator supports more than one method, the snippet must
+   activate only one method, using that order. An assigned UDP method takes
+   precedence over a shared UDP method; a shared UDP method takes precedence over
+   TCP.
+2. For HTTP/HTTPS, use `"response":false` and an interval of at least 30 seconds.
+   Set `"gzip":true` only after verifying that the endpoint accepts gzip. Use the
+   output format required by the service.
+3. Credentials and station identifiers must be supplied by the service. Shipfeeder
+   must not implement login, token acquisition, token refresh, or other account
+   workflows. Never commit, log, or paste real credentials.
+4. Use the existing AIS-catcher helpers and the existing feeder style. Do not add a
+   central hostname table or modify the loader for a normal integration.
+5. Use one consistently named uppercase variable prefix throughout the snippet,
+   README, Compose examples, `.env` examples, metadata, and tests. Add only
+   variables the integration actually needs.
 
-## Environment variable names
+## Required facts: ask before coding
 
-Use a unique, uppercase aggregator prefix with no spaces or punctuation, followed by a descriptive uppercase suffix. For a fictional Example AIS service, use `EXAMPLEAIS_STATION_ID` for its station identifier, `EXAMPLEAIS_FEEDER_KEY` for its secret, and `EXAMPLEAIS_UDP_PORT` for an assigned UDP port. For an optional opt-in to a shared UDP endpoint, follow the existing `<PREFIX>_SHAREDATA` convention and use `chk_enabled`. Only add variables the integration needs. Be consistent across code, documentation, tests, and samples; do not introduce new names for existing settings.
+The implementing AI must collect and verify these facts before editing files:
 
-## Implementation
+| Topic | Required answer |
+| --- | --- |
+| Service identity | Display name, public website, registration/dashboard URL |
+| Feed methods | HTTP/HTTPS, assigned UDP, shared UDP, TCP, or a verified combination |
+| Endpoint | Exact URL, hostname, port, path, protocol, and expected AIS-catcher format |
+| Station identity | Whether a station ID, callsign, email, or other identifier is required |
+| Credential | Whether a feeder key/token/password is required, optional, or not used |
+| Credential placement | Exact verified location: HTTP Basic `userpwd`, query parameter, URL userinfo, JSON field, or another helper-supported form |
+| Port allocation | Whether the service assigns a per-station port or provides a shared port |
+| Host override | Whether users may override the UDP/TCP/HTTP host and what variable controls it |
+| HTTP options | Whether gzip is supported and the required interval, response, protocol, or format fields |
+| Documentation | Authoritative URLs supporting every endpoint, credential, and transport claim |
 
-1. Add a Bash snippet named `rootfs/feeders/<name>.feeder`, following the existing files in [`rootfs/feeders/`](rootfs/feeders/). The image copies it to `/feeders/<name>.feeder`, and AIS-catcher sources every `*.feeder` file at startup. No central script or hostname table edit is needed. The snippets run in the main script's shell, so use the existing helpers instead of adding a separate client or constructing command-line arguments.
-2. At the top of the snippet, set `FEEDER_WEBSITE` to the friendly service name and `FEEDER_LINK` to its public website. Use `FEEDER_UDP_HOST`, `FEEDER_TCP_HOST`, and `FEEDER_HTML_HOST` for the UDP, TCP, and HTTP/HTTPS destinations that the service actually uses. Reuse them in the feed logic; when two transports share a host, assign the second variable from the first. Use `FEEDER_HTML_URL` if a complete HTTP/HTTPS URL needs to be reused. The loader resets these variables before sourcing each snippet.
+When a feeder key is involved, explicitly ask which of these applies:
 
-   Set `FEEDER_METADATA_HOSTS` to a space-separated list of unique hostnames associated with the service, reusing the transport variables where appropriate. This list **does not enable or send any feeds**: the loader uses it only to look up the friendly name and website when a user configures a generic feed to one of those hosts. It applies even when the built-in feed is disabled, and can include additional aliases. Do not list a shared hostname or IP address that belongs to another aggregator; leave the list empty if there is no unique hostname. The active snippet's name and link supply defaults for its own feed helpers, while explicit helper arguments override them. Unknown generic destinations fall back to their hostname and an inferred link.
-3. Guard the feed logic so no output is added until all required inputs are present. For HTTP, call `add_http_feed URL EXTRA_JSON`; use `jstr` for every variable inserted into JSON, including credentials. Add `"id"` for a station ID if the endpoint expects that field, or `"userpwd"` for HTTP Basic authentication if the endpoint expects it. Do not assume one authentication scheme works for every service. The following fictional snippet uses Basic authentication with both values:
+- **Required key:** the service will not accept a feed without it.
+- **Optional key:** the service accepts a feed without it, or another transport
+  works without it. Mark the web field `required:false`.
+- **Alternative key:** the key enables one method while another method uses a
+  station ID or port. Document the precedence and make the key optional in the
+  web metadata when the no-key method is valid.
+- **No key:** do not invent a credential variable.
 
-   ```bash
-   # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
-   # FEEDER_LINK: Public service website shown in connection metadata.
-   # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
-   # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
-   FEEDER_WEBSITE='Example AIS'
-   FEEDER_LINK='https://example.com/'
-   FEEDER_HTML_HOST='ingest.example.com'
-   FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
+Ask one focused question at a time when facts are missing. Present choices when
+there is a decision, and do not begin implementation until the maintainer has
+selected or verified the applicable choice. If the service facts cannot be
+verified, report a blocker instead of inventing an endpoint or authentication
+scheme.
 
-   if [[ -n "$EXAMPLEAIS_STATION_ID" && -n "$EXAMPLEAIS_FEEDER_KEY" ]]; then
-       add_http_feed "https://${FEEDER_HTML_HOST}/ais" "\"userpwd\":$(jstr "${EXAMPLEAIS_STATION_ID}:${EXAMPLEAIS_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false"
-   fi
-   ```
+## Feeder snippet
 
-   Replace the fictional URL, website, prefix, and authentication fields with verified service details. Omit `gzip` if unsupported. `add_http_feed` handles DNS checking, output filters, and connection metadata. See the Pelyr and MastChain blocks for existing HTTP examples.
-4. For an assigned UDP port, use `add_udp_feed "${FEEDER_UDP_HOST}:${EXAMPLEAIS_UDP_PORT}"` only when the port is set, with the verified hostname and any required AIS-catcher output fields. For a generic port, add it only on an explicit `chk_enabled "$EXAMPLEAIS_SHAREDATA"` opt-in. The helper validates the port and handles DNS, filters, and metadata. See AIS Friends and AIS Commons for the established patterns. If supporting both HTTP and UDP, explicitly choose precedence or warn about duplicate feeds, as appropriate, and document the behavior.
-5. In [`README.md`](README.md), add the service to the table under **Feeding AIS Aggregator Services** / **Easy sharing with other services**. Include variables, endpoint, transport, registration and setup instructions, required format, and transport precedence. Also update both embedded Compose and `.env` examples near the beginning of the README.
-6. Add the same variables to [`config-examples/docker-compose.yml.sample`](config-examples/docker-compose.yml.sample), in the `shipfeeder` service's `environment` section, and to [`config-examples/.env.sample`](config-examples/.env.sample). Use empty values or obvious placeholders, never real keys. Ensure variable names and example values match the README and code.
-7. Add a focused shell test under [`tests/`](tests/) or extend an appropriate existing test. [`tests/test-aisseastats.sh`](tests/test-aisseastats.sh) demonstrates sourcing the real connector, stubbing DNS/metadata, and checking generated JSON with `jq`; [`tests/test-feeder-loading.sh`](tests/test-feeder-loading.sh) tests the loader and real metadata lookup. Test disabled and partially configured cases, a valid feed, JSON escaping of quotes and backslashes in credentials, and the URL, authentication, transport options, metadata, and filters. Test the new hostname lookup with a generic feed and verify explicit metadata overrides. For UDP, test the assigned or shared port and invalid ports as appropriate. Test transport precedence or duplicate warnings when applicable. Do not make unit tests depend on live DNS, an external service, or real credentials.
+Create `rootfs/feeders/<name>.feeder`. The image copies every `*.feeder` file to
+`/feeders/`, and the loader sources the snippets automatically.
 
-## Verify and submit
-
-Run the new or changed test and the existing relevant tests. For example:
+At the top of the snippet:
 
 ```bash
-bash -n rootfs/etc/s6-overlay/scripts/aiscatcher
-for feeder in rootfs/feeders/*.feeder; do bash -n "$feeder"; done
-bash tests/test-feeder-loading.sh
-bash tests/test-aisseastats.sh
-bash tests/test-network-feeds.sh
+FEEDER_WEBSITE='Example AIS'
+FEEDER_LINK='https://example.com/'
+FEEDER_HTML_HOST='ingest.example.com'
+FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 ```
 
-These tests require Bash and `jq`; run any additional tests relevant to your changes. Add a test invocation for your new test. Where feasible, verify the feed against a real test station without exposing its credentials; otherwise state that live verification was not performed. Check the README and sample variables for consistency, review the diff for secrets, and open a PR describing the service, registration URL, endpoint, chosen transport, authentication and format, and tests performed. Report any test or live-verification limitations honestly.
+Use `FEEDER_HTML_HOST`, `FEEDER_UDP_HOST`, and `FEEDER_TCP_HOST` for the
+transport-specific destinations. If two transports use the same host, assign the
+second variable from the first. Use `FEEDER_HTML_URL` when a complete URL is
+reused. `FEEDER_METADATA_HOSTS` is only for labeling generic feeds; it never
+enables a feed. Include only unique service hostnames, not shared hostnames or
+IP addresses belonging to another aggregator.
 
-## Prompt for Claude or Copilot
+Use the existing helpers:
 
-Open your AI coding assistant in a checkout of this repository, fill in the facts below, and paste the entire block. Supply service documentation or source links for the assistant to verify. Do not paste real credentials into the prompt, repository, logs, or PR.
+```bash
+# HTTP/HTTPS with verified Basic authentication:
+if [[ -n "$EXAMPLEAIS_STATION_ID" && -n "$EXAMPLEAIS_FEEDER_KEY" ]]; then
+    add_http_feed "https://${FEEDER_HTML_HOST}/ais" \
+        "\"userpwd\":$(jstr "${EXAMPLEAIS_STATION_ID}:${EXAMPLEAIS_FEEDER_KEY}"),\"gzip\":true,\"interval\":30,\"response\":false"
+elif [[ -n "$EXAMPLEAIS_UDP_PORT" ]]; then
+    add_udp_feed "${FEEDER_UDP_HOST}:${EXAMPLEAIS_UDP_PORT}"
+elif [[ -n "$EXAMPLEAIS_TCP_PORT" ]]; then
+    add_tcp_feed "${FEEDER_TCP_HOST}:${EXAMPLEAIS_TCP_PORT}"
+fi
+```
+
+Use `jstr` for every variable inserted into JSON. Do not assume that Basic
+authentication, a query parameter, URL userinfo, or a JSON field is correct:
+verify the service's actual requirement and implement only the supported form.
+Use `chk_enabled "$PREFIX_SHAREDATA"` for an explicit shared-feed opt-in. Guard
+every method so incomplete configuration adds no feed.
+
+## Web configuration metadata
+
+Add exactly one single-line `# WEB_CONFIG: ` comment and one single-line
+`# WEB_CONFIG_ENABLED: ` comment. Replace all fictional values with verified
+service details:
+
+```bash
+# WEB_CONFIG: {"name":"Example AIS","url":"https://example.com/register","instructions":"Register and enter your station ID and feeder key.","fields":[{"name":"EXAMPLEAIS_STATION_ID","label":"Station ID","required":true},{"name":"EXAMPLEAIS_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"],"alternatives":""}
+# WEB_CONFIG_ENABLED: [["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"]]
+```
+
+The `WEB_CONFIG` object must contain exactly:
+
+- `name`: non-empty display name.
+- `url`: an HTTP/HTTPS registration or service URL, or `""`.
+- `instructions`: concise setup instructions.
+- `fields`: objects containing only `name`, `label`, and boolean `required`.
+  Names must be unique and included in `env_vars`. A field is `required` only
+  when it is required for the selected web method; optional keys and alternate
+  no-key methods must be represented as `required:false`.
+- `enable_var`: the opt-in variable controlled when enabled, or `""`.
+- `env_vars`: every variable belonging to the aggregator, including alternate
+  ports, hosts, aliases, credentials, and opt-ins.
+- `alternatives`: concise legacy/alternate-method information. The web page does
+  not display this text; keep it accurate for maintainers and API consumers.
+
+`WEB_CONFIG_ENABLED` is a non-empty JSON array of non-empty arrays. Each inner
+array is one complete environment method; all conditions in that array must be
+satisfied. String conditions require a non-empty value, except `_SHAREDATA`
+variables and `enable_var`, which require `true`, `1`, `on`, `yes`, or `enabled`
+(case-insensitive). For a host override handled by `configure_feeder_host`, use
+`{"host_port":"EXAMPLEAIS_UDP_HOST"}` so a host without a port does not count as
+complete. Include legacy aliases and real combinations, but omit optional values
+that cannot enable feeding by themselves.
+
+Environment values automatically enable a feeder; saved web values do not.
+Explicitly saved enabled/disabled state takes precedence. Non-empty environment
+values override saved values and make those web fields read-only. Disabling
+suppresses the feeder's listed variables without deleting saved values.
+
+## Documentation and examples
+
+Update all of these consistently:
+
+1. Add the service to the aggregator table in [`README.md`](README.md), including
+   variables, endpoint, transport, registration, setup, format, authentication,
+   and transport precedence.
+2. Update the embedded Compose and `.env` examples near the beginning of
+   `README.md`.
+3. Add the same variables to
+   [`config-examples/docker-compose.yml.sample`](config-examples/docker-compose.yml.sample)
+   and [`config-examples/.env.sample`](config-examples/.env.sample).
+4. Use empty values or obvious placeholders only. Never use real keys or tokens.
+
+## Tests
+
+Add a focused test under `tests/` or extend the closest existing test. Cover:
+
+- disabled, incomplete, and valid configurations;
+- HTTP JSON escaping for quotes and backslashes in credentials;
+- exact URL, authentication, format, filters, gzip, interval, and response fields;
+- assigned UDP, shared UDP, TCP, host overrides, and invalid ports as applicable;
+- HTTP > UDP > TCP precedence, with exactly one active method;
+- web metadata discovery and generic-host lookup, including explicit metadata
+  overrides;
+- environment precedence and optional-key behavior.
+
+Tests must stub DNS and helpers as needed. They must not require live services,
+live DNS, or real credentials. Existing examples include
+[`tests/test-aisseastats.sh`](tests/test-aisseastats.sh),
+[`tests/test-feeder-loading.sh`](tests/test-feeder-loading.sh), and
+[`tests/test-network-feeds.sh`](tests/test-network-feeds.sh).
+
+Run focused tests plus relevant existing checks:
+
+```bash
+for feeder in rootfs/feeders/*.feeder; do bash -n "$feeder"; done
+bash tests/test-feeder-loading.sh
+bash tests/test-network-feeds.sh
+# Run the new or changed test here.
+```
+
+Report skipped tests and lack of live verification honestly. Review the diff for
+secrets, unrelated changes, and inconsistent variable names.
+
+## Copy-paste prompt for Claude or Copilot
+
+Paste the following prompt into an AI coding agent after filling in the service
+facts. The agent must ask questions and present choices before coding when any
+fact is missing or ambiguous.
 
 ```text
-Implement and submit built-in Shipfeeder support for the AIS aggregator described below.
-First read ADDING-AGGREGATORS.md and follow its requirements and the repository's existing conventions.
+You are implementing a new built-in AIS aggregator for the Shipfeeder container.
+
+First read ADDING-AGGREGATORS.md completely, then inspect the existing feeder
+snippets, README tables, Compose examples, and focused tests. Follow the
+repository's Bash, JSON, naming, metadata, testing, and documentation style.
+Respect existing uncommitted changes and do not revert unrelated work.
+
+Work conversationally in phases:
+
+1. Verify the service facts below from the supplied authoritative documentation.
+2. Ask me focused questions, one at a time, for every missing or ambiguous fact.
+   Present explicit choices rather than guessing. Before coding, confirm:
+   - the display name, prefix, registration URL, and public website;
+   - the available transports and the exact endpoint for each;
+   - whether HTTP, assigned UDP, shared UDP, or TCP is preferred;
+   - whether a station ID, callsign, email, port, or other identifier is needed;
+   - whether a feeder key is required, optional, an alternative to a no-key
+     method, or not used;
+   - if a key is used, whether it is passed as HTTP Basic `userpwd`, a query
+     parameter, URL userinfo, a JSON field, or another verified supported form;
+   - whether the service assigns a per-station port or provides a shared port;
+   - host overrides, aliases, gzip support, interval, response behavior, and
+     required AIS-catcher output format.
+3. If a required fact cannot be verified, stop and report the blocker. Do not
+   invent URLs, ports, authentication, formats, credentials, or service behavior.
+4. Implement only after the facts are confirmed.
+
+Implementation requirements:
+
+- Add rootfs/feeders/<name>.feeder with FEEDER_WEBSITE, FEEDER_LINK,
+  transport-specific FEEDER_*_HOST variables, and FEEDER_METADATA_HOSTS.
+- Add exactly one valid WEB_CONFIG line and one valid WEB_CONFIG_ENABLED line.
+- Use only the required consistently named uppercase environment variables.
+- Use existing add_http_feed, add_udp_feed, add_tcp_feed, add_mqtt_feed,
+  configure_feeder_host, chk_enabled, and jstr helpers as appropriate.
+- Escape every variable inserted into JSON with jstr.
+- Never implement login, token retrieval, refresh, or credential discovery.
+- Never commit or print real credentials.
+- Ensure incomplete configuration adds no feed.
+- If multiple HTTP/UDP/TCP methods are configured, activate exactly one using
+  HTTP > UDP > TCP precedence. Prefer assigned UDP over shared UDP, and shared
+  UDP over TCP. Document the choice in metadata and instructions.
+- Mark a web key field required:false whenever a valid no-key method exists.
+- Update README.md, both Compose/.env samples, and focused tests.
+
+Validation requirements:
+
+- Run bash -n on every feeder snippet.
+- Run the focused test and relevant existing feeder, metadata, and network tests.
+- Test disabled, partial, valid, escaped-credential, metadata, host-override,
+  invalid-port, and transport-precedence cases as applicable.
+- Do not depend on live DNS, external services, or real credentials.
+- Review the diff for secrets and unrelated edits.
+- Report any test or live-verification limitation honestly.
+
+Service facts to verify:
 
 Service name: <name>
 Unique uppercase variable prefix: <PREFIX>
-Public service and station registration URLs: <URLs>
-Verified ingest endpoint(s) and transport(s): <URLs or hosts and ports>
-HTTP authentication and where each credential is placed: <details, or not applicable>
-How a user obtains a station ID, feeder key, or personal UDP port: <details>
-Expected AIS-Catcher output format and any required options: <details>
-Does the HTTP endpoint accept gzip? <yes/no/unknown>
-Authoritative integration documentation: <URLs>
-Any other service-specific requirements: <details>
+Public website and registration URLs: <URLs>
+Authoritative documentation: <URLs>
+Verified ingest endpoints and transports: <details>
+Station identifier requirements: <details>
+Feeder key/token requirements: required / optional / alternative / none
+How the key is passed to the service: Basic userpwd / query / URL userinfo / JSON field / other
+How users obtain the key, station ID, or assigned UDP port: <details>
+Shared-feed opt-in, if any: <details>
+Host overrides and aliases: <details>
+Expected AIS-catcher format and options: <details>
+Does HTTP accept gzip? <yes/no/unknown>
+Interval and response requirements: <details>
+Other service-specific requirements: <details>
 
-Prefer HTTP/HTTPS over a per-station UDP port, and a per-station UDP port over a shared UDP port. For HTTP set gzip true when supported, response false, and an interval of at least 30 seconds. Credentials must be supplied by the service to its users and entered via Docker Compose environment variables; do not implement token retrieval, login, refresh, or other complex credential flows. Never use or commit real credentials. Do not invent missing endpoints, formats, or authentication details; ask me for missing facts or report a blocker.
-
-Add a new rootfs/feeders/<name>.feeder Bash snippet with FEEDER_WEBSITE, FEEDER_LINK, transport-specific FEEDER_UDP_HOST, FEEDER_TCP_HOST or FEEDER_HTML_HOST as needed, and FEEDER_METADATA_HOSTS, following the guide. The metadata host list only labels generic feeds and does not enable feeding; omit shared hostnames and IPs from it. Reuse the transport hosts in feed endpoints and the metadata list, and rely on the helper's metadata defaults unless an override is required. The loader sources the snippet automatically; do not edit the central script or hostname lookup for a normal integration. Use the existing AIS-catcher feed helpers and JSON escaping. Test the real metadata lookup for generic feeds and explicit metadata overrides. Add only the required consistently named <PREFIX>_STATION_ID, <PREFIX>_FEEDER_KEY, <PREFIX>_UDP_PORT, or <PREFIX>_SHAREDATA variables as appropriate. Ensure the feed is disabled without required inputs, and avoid duplicate feeds when multiple transports are configured. Update the aggregator table and embedded examples in README.md, config-examples/docker-compose.yml.sample, and config-examples/.env.sample. Add focused automated tests for configuration, disabled/partial inputs, JSON escaping, and transport behavior, following existing tests.
-
-Run the focused tests, relevant existing tests, and bash syntax checks; fix failures caused by your changes. Report any tests or live verification you could not perform. Review the diff for secrets and unrelated changes. Then create a branch, commit only the integration changes, push it, and create a GitHub pull request describing the integration, registration and transport details, and test results. Respect existing uncommitted changes. If authentication, permissions, missing information, or another blocker prevents creating the PR, explain exactly what remains and do not claim it was created.
+Do not create a pull request or claim one was created unless I explicitly ask
+for it and the repository credentials and permissions permit it.
 ```

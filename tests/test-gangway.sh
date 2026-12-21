@@ -23,7 +23,6 @@ source "$connector"
 
 GANGWAY_FEEDER_KEY='key"with\slashes'
 GANGWAY_UDP_PORT='12345'
-GANGWAY_SHAREDATA=true
 source "$connector"
 [[ ${#http_outputs[@]} -eq 1 && ${#udp_outputs[@]} -eq 0 ]]
 jq -e '
@@ -41,6 +40,7 @@ jq -e '.host == "ais.gangway.app" and .port == 12345 and .description == "Gangwa
 
 udp_outputs=()
 GANGWAY_UDP_PORT=''
+GANGWAY_SHAREDATA=true
 source "$connector"
 [[ ${#udp_outputs[@]} -eq 1 ]]
 jq -e '.host == "gangwayais.com" and .port == 10110 and .description == "Gangway AIS (udp)"' <<< "${udp_outputs[0]}" >/dev/null

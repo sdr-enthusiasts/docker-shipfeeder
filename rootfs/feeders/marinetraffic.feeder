@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"MarineTraffic","url":"https://www.marinetraffic.com/en/join-us/cover-your-area","instructions":"Apply to share your coverage and enter the assigned UDP port if instructed to use UDP.","fields":[{"name":"MARINETRAFFIC_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["MARINETRAFFIC_UDP_PORT","MARINETRAFFIC_UDP_HOST","MARINETRAFFIC_TCP_PORT","MARINETRAFFIC_TCP_HOST"],"alternatives":"Use MARINETRAFFIC_TCP_PORT if assigned TCP instead. MARINETRAFFIC_UDP_HOST and MARINETRAFFIC_TCP_HOST override hosts; do not use both ports unless requested."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["MARINETRAFFIC_UDP_PORT"],[{"host_port":"MARINETRAFFIC_UDP_HOST"}],["MARINETRAFFIC_TCP_PORT"],[{"host_port":"MARINETRAFFIC_TCP_HOST"}]]
 FEEDER_WEBSITE='MarineTraffic'
 FEEDER_LINK='https://www.marinetraffic.com/en/join-us/cover-your-area'
 configure_feeder_host FEEDER_UDP_HOST MARINETRAFFIC_UDP_HOST MARINETRAFFIC_UDP_PORT '5.9.207.224'
@@ -13,11 +15,7 @@ FEEDER_METADATA_HOSTS=''
 if [[ -n "$MARINETRAFFIC_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$MARINETRAFFIC_UDP_PORT"; then MARINETRAFFIC_UDP_PORT="${FEEDER_UDP_HOST}:$MARINETRAFFIC_UDP_PORT"; fi
     add_udp_feed "$MARINETRAFFIC_UDP_PORT"
-fi
-if [[ -n "$MARINETRAFFIC_TCP_PORT" ]]; then
+elif [[ -n "$MARINETRAFFIC_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$MARINETRAFFIC_TCP_PORT"; then MARINETRAFFIC_TCP_PORT="${FEEDER_TCP_HOST}:$MARINETRAFFIC_TCP_PORT"; fi
     add_tcp_feed "$MARINETRAFFIC_TCP_PORT"
-fi
-if [[ -n "$MARINETRAFFIC_UDP_PORT" ]] && [[ -n "$MARINETRAFFIC_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both MARINETRAFFIC_UDP_PORT and MARINETRAFFIC_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

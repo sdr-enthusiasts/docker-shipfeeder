@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aggregator settings | Shipfeeder</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Shipfeeder aggregator settings"><span class="brand-mark" aria-hidden="true">S</span><span>SHIPFEEDER</span></a>
+      <span class="topbar-label">CONFIGURATION</span>
+    </div>
+  </header>
+  <main class="content">
+    <div class="page-heading">
+      <div><p class="eyebrow">FEED MANAGEMENT</p><h1>Aggregators</h1></div>
+      <span id="count" class="count"></span>
+    </div>
+    <p class="subtitle">Aggregators defined in the container environment variables take precedence over values defined on this web page.</p>
+    <p id="empty" class="empty" hidden>No aggregators with web configuration metadata were found.</p>
+    <div id="feeders" class="feeders"></div>
+  </main>
+  <div id="status" class="status" hidden>
+    <span id="status-message" role="status" aria-live="polite" aria-atomic="true"></span>
+    <button id="dismiss-status" type="button" aria-label="Dismiss notification" title="Dismiss notification">&times;</button>
+  </div>
+  <div class="action-bar">
+    <div class="action-inner">
+      <span id="dirty-message" class="dirty-message" aria-live="polite">No unsaved changes</span>
+      <div class="actions"><button id="discard" type="button" class="button secondary" disabled>Discard</button><button id="save" type="button" class="button primary" disabled>Save changes</button></div>
+    </div>
+  </div>
+  <footer class="footer">
+    <span>(C) 2026, Ramon F Kolb kx1t</span>
+    <a href="https://github.com/sdr-enthusiasts/docker-shipfeeder" target="_blank" rel="noopener noreferrer">Repository</a>
+    <span>Version <span id="version">Loading...</span></span>
+  </footer>
+</body>
+</html>

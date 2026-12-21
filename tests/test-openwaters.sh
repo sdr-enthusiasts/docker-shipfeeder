@@ -6,6 +6,7 @@ set -eo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 script="$repo_dir/rootfs/etc/s6-overlay/scripts/aiscatcher"
 eval "$(sed -n '/^json_esc() {/,/^jstr() {/p' "$script")"
+eval "$(sed -n '/^configure_feeder_host() {/,/^# Add a "host:port"/p' "$script" | sed '$d')"
 chk_enabled() { [[ "${1,,}" == true ]]; }
 s6wrap=()
 tmp="$(mktemp -d)"
@@ -15,6 +16,7 @@ chmod +x "$tmp/get-token"
 feeder="$(sed -e "s#/scripts/openwaters-get-token#$tmp/get-token#g" -e "s#/\.CONTAINER_VERSION#$tmp/version#g" "$repo_dir/rootfs/feeders/openwaters.feeder")"
 
 run_feeder() ( # run_feeder <version file content, or "-" for no file> : prints the MQTT entry
+    set +e
     rm -f "$tmp/version" "$tmp/user-agent"
     [[ "$1" != "-" ]] && printf '%s\n' "$1" > "$tmp/version"
     add_mqtt_feed() { printf '{"url":%s,%s}\n' "$(jstr "$1")" "$2"; }

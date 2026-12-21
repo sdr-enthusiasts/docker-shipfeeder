@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"AISHub","url":"https://www.aishub.net/join-us","instructions":"Join AISHub and enter the assigned UDP port.","fields":[{"name":"AISHUB_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["AISHUB_UDP_PORT","AISHUB_UDP_HOST","AISHUB_TCP_PORT","AISHUB_TCP_HOST"],"alternatives":"Use AISHUB_TCP_PORT for TCP instead. AISHUB_UDP_HOST and AISHUB_TCP_HOST override hosts; setting both ports can duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["AISHUB_UDP_PORT"],[{"host_port":"AISHUB_UDP_HOST"}],["AISHUB_TCP_PORT"],[{"host_port":"AISHUB_TCP_HOST"}]]
 FEEDER_WEBSITE='AISHub'
 FEEDER_LINK='https://www.aishub.net/'
 configure_feeder_host FEEDER_UDP_HOST AISHUB_UDP_HOST AISHUB_UDP_PORT 'data.aishub.net'
@@ -13,11 +15,7 @@ FEEDER_METADATA_HOSTS="$FEEDER_UDP_HOST"
 if [[ -n "$AISHUB_UDP_PORT" ]]; then
     if ! grep -q ":" <<< "$AISHUB_UDP_PORT"; then AISHUB_UDP_PORT="${FEEDER_UDP_HOST}:$AISHUB_UDP_PORT"; fi
     add_udp_feed "$AISHUB_UDP_PORT"
-fi
-if [[ -n "$AISHUB_TCP_PORT" ]]; then
+elif [[ -n "$AISHUB_TCP_PORT" ]]; then
     if ! grep -q ":" <<< "$AISHUB_TCP_PORT"; then AISHUB_TCP_PORT="${FEEDER_TCP_HOST}:$AISHUB_TCP_PORT"; fi
     add_tcp_feed "$AISHUB_TCP_PORT"
-fi
-if [[ -n "$AISHUB_UDP_PORT" ]] && [[ -n "$AISHUB_TCP_PORT" ]]; then
-    "${s6wrap[@]}" echo "[WARNING] Both AISHUB_UDP_PORT and AISHUB_TCP_PORT are defined. This may cause duplicate feeding to this aggregator. Please remove one of these from your environment!"
 fi

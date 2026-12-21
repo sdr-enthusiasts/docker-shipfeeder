@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"MastChain","url":"https://app.mastchain.io/","instructions":"Add a station, select Set up a DIY station, and obtain its token from Station Settings. Use your account email as the station ID.","fields":[{"name":"MASTCHAIN_STATION_ID","label":"Account email","required":true},{"name":"MASTCHAIN_FEEDER_KEY","label":"Station token","required":true}],"enable_var":"","env_vars":["MASTCHAIN_STATION_ID","MASTCHAIN_FEEDER_KEY"],"alternatives":""}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["MASTCHAIN_STATION_ID","MASTCHAIN_FEEDER_KEY"]]
 FEEDER_WEBSITE='MastChain'
 FEEDER_LINK='https://mastchain.io/'
 FEEDER_HTML_HOST='api.mastchain.io'

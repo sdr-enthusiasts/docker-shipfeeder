@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"SanNetwork","url":"https://www.sannetwork.net/","instructions":"Register an AIS receiver and enter its assigned TCP port.","fields":[{"name":"SANNETWORK_TCP_PORT","label":"TCP port","required":true}],"enable_var":"","env_vars":["SANNETWORK_TCP_PORT","SANNETWORK_TCP_HOST"],"alternatives":"SANNETWORK_TCP_HOST overrides the TCP host."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_TCP_HOST: Default TCP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["SANNETWORK_TCP_PORT"],[{"host_port":"SANNETWORK_TCP_HOST"}]]
 FEEDER_WEBSITE='SanNetwork'
 FEEDER_LINK='https://www.sannetwork.net/'
 configure_feeder_host FEEDER_TCP_HOST SANNETWORK_TCP_HOST SANNETWORK_TCP_PORT 'ingest.sannetwork.net'

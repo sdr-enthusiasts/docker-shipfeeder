@@ -1,8 +1,10 @@
+# WEB_CONFIG: {"name":"Open Waters","url":"https://openwaters.io/ais/","instructions":"No signup is needed. A station token is obtained and stored automatically; anonymous UDP is used if a token cannot be obtained.","fields":[],"enable_var":"OPENWATERS_SHAREDATA","env_vars":["OPENWATERS_SHAREDATA","OPENWATERS_FEEDER_KEY","OPENWATERS_STATION_ID","OPENWATERS_URL","OPENWATERS_UDP_HOST","OPENWATERS_UDP_PORT"],"alternatives":"Set OPENWATERS_FEEDER_KEY to import a previous token; it takes precedence and enables feeding without OPENWATERS_SHAREDATA. OPENWATERS_STATION_ID sets a display name. OPENWATERS_URL overrides the token and MQTT service; OPENWATERS_UDP_HOST and OPENWATERS_UDP_PORT override the fallback UDP destination."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["OPENWATERS_SHAREDATA"],["OPENWATERS_FEEDER_KEY"]]
 FEEDER_WEBSITE='Open Waters'
 FEEDER_LINK='https://openwaters.io/ais/'
 configure_feeder_host FEEDER_UDP_HOST OPENWATERS_UDP_HOST OPENWATERS_UDP_PORT 'udp.ais.openwaters.io'

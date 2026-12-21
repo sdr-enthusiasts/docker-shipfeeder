@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"SDRMap","url":"https://github.com/sdrmap/docs/wiki/2.1-Feeding#request-api-credentials","instructions":"Request API credentials and enter your station ID and password.","fields":[{"name":"SDRMAP_STATION_ID","label":"Station ID","required":true},{"name":"SDRMAP_PASSWORD","label":"Password","required":true}],"enable_var":"","env_vars":["SDRMAP_STATION_ID","SDRMAP_PASSWORD"],"alternatives":""}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["SDRMAP_STATION_ID","SDRMAP_PASSWORD"]]
 FEEDER_WEBSITE='SDRMap'
 FEEDER_LINK='https://sdrmap.org/'
 FEEDER_HTML_HOST='ais.feed.sdrmap.org'

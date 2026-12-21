@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"AIS Commons","url":"https://aiscommons.org/register","instructions":"Register a station and enter its assigned UDP port.","fields":[{"name":"AISCOMMONS_UDP_PORT","label":"Station UDP port","required":true}],"enable_var":"","env_vars":["AISCOMMONS_UDP_PORT","AISCOMMONS_UDP_HOST","AISCOMMONS_SHAREDATA"],"alternatives":"Set AISCOMMONS_SHAREDATA=true for the open UDP port without an account or data access. AISCOMMONS_UDP_HOST overrides the host; AISCOMMONS_UDP_PORT takes precedence over the open port."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["AISCOMMONS_UDP_PORT"],[{"host_port":"AISCOMMONS_UDP_HOST"}],["AISCOMMONS_SHAREDATA"]]
 FEEDER_WEBSITE='AIS Commons'
 FEEDER_LINK='https://aiscommons.org/'
 configure_feeder_host FEEDER_UDP_HOST AISCOMMONS_UDP_HOST AISCOMMONS_UDP_PORT 'ingest.aiscommons.org'

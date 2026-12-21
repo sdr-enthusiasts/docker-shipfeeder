@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"AisVesselTracker","url":"https://aisvesseltracker.com/account?section=stations","instructions":"Sign up, configure a station's dedicated UDP feed, and enter the assigned port.","fields":[{"name":"AISVESSELTRACKER_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["AISVESSELTRACKER_UDP_PORT","AISVESSELTRACKER_UDP_HOST"],"alternatives":"AISVESSELTRACKER_UDP_HOST overrides the UDP host."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["AISVESSELTRACKER_UDP_PORT"],[{"host_port":"AISVESSELTRACKER_UDP_HOST"}]]
 FEEDER_WEBSITE='AisVesselTracker'
 FEEDER_LINK='https://aisvesseltracker.com/'
 configure_feeder_host FEEDER_UDP_HOST AISVESSELTRACKER_UDP_HOST AISVESSELTRACKER_UDP_PORT 'ais.aisvesseltracker.com'

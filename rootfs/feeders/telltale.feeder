@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"Telltale","url":"https://telltaleapp.ca/stations/ais","instructions":"Sign in, add a station, and enter its assigned UDP port.","fields":[{"name":"TELLTALE_UDP_PORT","label":"UDP port","required":true}],"enable_var":"","env_vars":["TELLTALE_UDP_PORT","TELLTALE_UDP_HOST"],"alternatives":"TELLTALE_UDP_HOST overrides the UDP host."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_UDP_HOST: Default UDP ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["TELLTALE_UDP_PORT"],[{"host_port":"TELLTALE_UDP_HOST"}]]
 FEEDER_WEBSITE='Telltale'
 FEEDER_LINK='https://telltaleapp.ca/stations/ais'
 configure_feeder_host FEEDER_UDP_HOST TELLTALE_UDP_HOST TELLTALE_UDP_PORT 'ais.telltaleapp.ca'

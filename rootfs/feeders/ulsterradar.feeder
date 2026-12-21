@@ -1,7 +1,9 @@
+# WEB_CONFIG: {"name":"UlsterRadar","url":"https://ulsterradar.com/add-ais","instructions":"Sign up and enter the station ID and feeder key from your confirmation.","fields":[{"name":"ULSTERRADAR_STATION_ID","label":"Station ID","required":true},{"name":"ULSTERRADAR_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["ULSTERRADAR_STATION_ID","ULSTERRADAR_FEEDER_KEY"],"alternatives":""}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.
 # FEEDER_HTML_HOST: Default HTTP/HTTPS ingest host.
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
+# WEB_CONFIG_ENABLED: [["ULSTERRADAR_STATION_ID","ULSTERRADAR_FEEDER_KEY"]]
 FEEDER_WEBSITE='UlsterRadar'
 FEEDER_LINK='https://ulsterradar.com/'
 FEEDER_HTML_HOST='ulsterradar.com'

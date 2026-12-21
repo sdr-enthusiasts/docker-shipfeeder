@@ -1,0 +1,24 @@
+#!/bin/bash
+
+sxfeeder_write_config() {
+    local sharing_key="$1" serial_number="$2"
+    if [[ "$sharing_key$serial_number" == *$'\n'* || "$sharing_key$serial_number" == *$'\r'* ]]; then
+        "${s6wrap[@]}" --args echo "ERROR: ShipXplorer credentials cannot contain line breaks."
+        return 1
+    fi
+    printf '%s\n' \
+        '[client]' \
+        'pid=/var/run/sxfeeder/sxfeeder.pid' \
+        'disable_log=false' \
+        'log_file=/var/log/sxfeeder.log' \
+        "key=$sharing_key" \
+        "sn=$serial_number" \
+        '' '[network]' 'udp_listen_port=34995' > /etc/sxfeeder.ini || return 1
+    mkdir -p /var/run/sxfeeder || return 1
+    chmod a+rwx /var/run/sxfeeder || return 1
+    touch /var/log/sxfeeder.log || return 1
+    chmod a+rwx /var/log/sxfeeder.log || return 1
+    truncate --size=0 /var/log/sxfeeder.log || return 1
+    chmod a+rw /etc/sxfeeder.ini || return 1
+    cat /proc/cpuinfo > /proc_cpuinfo
+}
