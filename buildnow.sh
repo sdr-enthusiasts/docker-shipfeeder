@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-# shellcheck disable=SC2086
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154,SC2086
 
 echo "Shell: $(bash --version)"
 

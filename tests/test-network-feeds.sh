@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-# shellcheck disable=SC2034,SC2016
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154,SC2034,SC2016
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
