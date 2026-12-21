@@ -43,7 +43,7 @@ function snapshot() {
   for (const feeder of feeders) {
     const section = document.getElementById('feeder-' + feeder.id);
     const values = {};
-    section.querySelectorAll('input[data-variable]').forEach(input => {
+    section.querySelectorAll('[data-variable]').forEach(input => {
       if (!input.disabled) values[input.dataset.variable] = input.value;
     });
     state[feeder.id] = {enabled: section.querySelector('input[type="radio"]:checked').value === 'true', values};
@@ -99,7 +99,7 @@ function renderFeeder(feeder) {
   const fields = node('div', 'fields');
   const preferredNames = new Set(feeder.fields.map(field => field.name));
   const extraFields = (feeder.preset_vars || [])
-    .filter(name => !preferredNames.has(name))
+    .filter(name => !preferredNames.has(name) && !(feeder.env_only || []).includes(name))
     .map(name => ({name, label: name, required: false}));
   for (const field of [...feeder.fields, ...extraFields]) {
     const label = node('label', 'field');
@@ -186,7 +186,7 @@ saveButton.addEventListener('click', async () => {
       for (const {id} of rejected) {
         const section = document.getElementById('feeder-' + id);
         if (!section || !changed[id]) continue;
-        section.querySelectorAll('input[data-variable]').forEach(input => {
+        section.querySelectorAll('[data-variable]').forEach(input => {
           if (!input.disabled && Object.hasOwn(changed[id].values, input.dataset.variable)) {
             input.value = changed[id].values[input.dataset.variable];
           }

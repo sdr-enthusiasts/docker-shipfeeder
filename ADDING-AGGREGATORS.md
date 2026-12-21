@@ -101,8 +101,8 @@ every method so incomplete configuration adds no feed.
 
 ## Web configuration metadata
 
-Add exactly one single-line `# WEB_CONFIG: ` comment and one single-line
-`# WEB_CONFIG_ENABLED: ` comment. Replace all fictional values with verified
+Add exactly one single-line `# WEB_CONFIG:` comment and one single-line
+`# WEB_CONFIG_ENABLED:` comment. Replace all fictional values with verified
 service details:
 
 ```bash
@@ -115,7 +115,7 @@ The `WEB_CONFIG` object must contain exactly:
 - `name`: non-empty display name.
 - `url`: an HTTP/HTTPS registration or service URL, or `""`.
 - `instructions`: concise setup instructions.
-- `fields`: objects containing only `name`, `label`, and boolean `required`.
+- `fields`: objects containing `name`, `label`, and boolean `required`.
   Names must be unique and included in `env_vars`. A field is `required` only
   when it is required for the selected web method; optional keys and alternate
   no-key methods must be represented as `required:false`.
@@ -124,6 +124,23 @@ The `WEB_CONFIG` object must contain exactly:
   ports, hosts, aliases, credentials, and opt-ins.
 - `alternatives`: concise legacy/alternate-method information. The web page does
   not display this text; keep it accurate for maintainers and API consumers.
+
+For a field with a fixed set of values, add `"type":"select"` and an `options`
+array. Each option has a non-empty `value` passed to the feeder and a non-empty
+display `label`. For example:
+
+```json
+{"name":"EXAMPLEAIS_FORMAT","label":"Format","required":true,"type":"select","options":[{"value":"beast","label":"Beast"},{"value":"raw1090","label":"Raw 1090"}]}
+```
+
+Use the feeder's accepted values, and include the variable in `env_vars` and the
+appropriate `WEB_CONFIG_ENABLED` methods. Use the existing enabled/disabled
+control for a sharing opt-in instead of adding a duplicate boolean field. Fields
+without `type` and `options` are text inputs.
+
+Optionally add `env_only` as an array of names from `env_vars` for settings that
+must be controlled exclusively by Docker environment variables. These names
+cannot be web fields or `enable_var`; saved web values for them are ignored.
 
 `WEB_CONFIG_ENABLED` is a non-empty JSON array of non-empty arrays. Each inner
 array is one complete environment method; all conditions in that array must be

@@ -34,7 +34,7 @@ def parse_json(data):
 
 
 def valid_metadata(metadata):
-    if not isinstance(metadata, dict) or set(metadata) != METADATA_KEYS:
+    if not isinstance(metadata, dict) or not METADATA_KEYS.issubset(metadata) or set(metadata) - METADATA_KEYS - {"env_only"}:
         return False
     if any(not isinstance(metadata[key], str) or len(metadata[key]) > MAX_VALUE for key in ("name", "url", "instructions", "enable_var", "alternatives")):
         return False
@@ -44,7 +44,10 @@ def valid_metadata(metadata):
     fields = metadata["fields"]
     if not isinstance(variables, list) or not all(isinstance(item, str) and ENV_NAME.fullmatch(item) for item in variables) or len(set(variables)) != len(variables):
         return False
-    if metadata["enable_var"] and metadata["enable_var"] not in variables:
+    env_only = metadata.get("env_only", [])
+    if not isinstance(env_only, list) or not all(isinstance(item, str) and item in variables for item in env_only) or len(set(env_only)) != len(env_only):
+        return False
+    if metadata["enable_var"] and (metadata["enable_var"] not in variables or metadata["enable_var"] in env_only):
         return False
     alternatives = metadata["env_enabled"]
     if not isinstance(alternatives, list) or not alternatives:
@@ -64,7 +67,7 @@ def valid_metadata(metadata):
     for field in fields:
         if not isinstance(field, dict) or not set(field).issubset({"name", "label", "required", "type", "options"}) or not {"name", "label", "required"}.issubset(field):
             return False
-        if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names:
+        if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names or field["name"] in env_only:
             return False
         if not isinstance(field["label"], str) or len(field["label"]) > MAX_VALUE or type(field["required"]) is not bool:
             return False
@@ -173,7 +176,7 @@ class ConfigStore:
             result = []
             for feeder_id, metadata in self.feeders.items():
                 entry = state.get(feeder_id, {})
-                values = {key: value for key, value in entry.get("values", {}).items() if key in metadata["env_vars"]}
+                values = {key: value for key, value in entry.get("values", {}).items() if key in metadata["env_vars"] and key not in metadata.get("env_only", [])}
                 preset_vars = [key for key in metadata["env_vars"] if self.environ.get(key)]
                 for key in preset_vars:
                     values[key] = self.environ[key]
@@ -188,7 +191,7 @@ class ConfigStore:
             if feeder_id not in self.feeders or not isinstance(entry, dict) or set(entry) != {"enabled", "values"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict):
                 raise ValueError("Invalid feeder configuration")
             for key, value in entry["values"].items():
-                if key not in self.feeders[feeder_id]["env_vars"] or not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value:
+                if key not in self.feeders[feeder_id]["env_vars"] or key in self.feeders[feeder_id].get("env_only", []) or not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value:
                     raise ValueError("Invalid feeder value")
         with self.lock:
             state = self.read_state()
@@ -196,7 +199,7 @@ class ConfigStore:
             applied = 0
             for feeder_id, entry in payload["feeders"].items():
                 metadata = self.feeders[feeder_id]
-                values = state["feeders"].get(feeder_id, {}).get("values", {}).copy()
+                values = {key: value for key, value in state["feeders"].get(feeder_id, {}).get("values", {}).items() if key not in metadata.get("env_only", [])}
                 environment = {key: self.environ[key] for key in metadata["env_vars"] if self.environ.get(key)}
                 environment_complete = method_configured(metadata, {key: value if value.strip() else "" for key, value in environment.items()})
                 if not environment:

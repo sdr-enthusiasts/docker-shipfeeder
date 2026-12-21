@@ -38,9 +38,9 @@ input[type='radio'] { accent-color: #007a9d; margin: 0; width: 15px; height: 15p
 .field-label { color: #3a505a; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
 .field-variable { color: #667d87; font-family: 'IBM Plex Mono', monospace; font-size: 11px; overflow-wrap: anywhere; }
 .required { color: #a64e3e; }
-.field input { width: 100%; min-width: 0; height: 38px; border: 1px solid #b9cbd1; border-radius: 4px; background: #fff; padding: 0 10px; color: #1d3743; outline: none; }
-.field input:focus { border-color: #0788a6; box-shadow: 0 0 0 2px #c5ebf0; }
-.field input:disabled { background: #e8eef0; color: #657b84; cursor: not-allowed; }
+.field input, .field select { width: 100%; min-width: 0; height: 38px; border: 1px solid #b9cbd1; border-radius: 4px; background: #fff; padding: 0 10px; color: #1d3743; outline: none; }
+.field input:focus, .field select:focus { border-color: #0788a6; box-shadow: 0 0 0 2px #c5ebf0; }
+.field input:disabled, .field select:disabled { background: #e8eef0; color: #657b84; cursor: not-allowed; }
 .notice { margin: 0 0 13px; padding: 9px 11px; color: #5b5326; background: #fff8da; border-left: 3px solid #d4ae39; font-size: 12px; line-height: 1.45; }
 .action-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #c9d8dd; box-shadow: 0 -3px 16px #173a4a0a; }
 .action-inner { max-width: 1040px; min-height: 76px; margin: auto; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }

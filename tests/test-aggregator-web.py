@@ -93,6 +93,50 @@ class AggregatorTests(unittest.TestCase):
         self.assertIn("version", self.store.get_config())
         self.assertTrue(self.store.get_config()["version"])
 
+    def test_env_only_metadata_validation(self):
+        data = metadata()
+        data["env_only"] = ["TEST_ALT"]
+        self.assertTrue(server.valid_metadata(data))
+        for invalid in (None, "TEST_ALT", ["UNKNOWN"], ["TEST_ALT", "TEST_ALT"], [1], ["TEST_KEY"], ["TEST_ENABLE"]):
+            with self.subTest(invalid=invalid):
+                data["env_only"] = invalid
+                self.assertFalse(server.valid_metadata(data))
+        data["env_only"] = ["TEST_ALT"]
+        self.snippet("zebra", data)
+        self.assertEqual(server.discover_feeders(self.feeders)["zebra"]["env_only"], ["TEST_ALT"])
+
+    def test_vesseltracker_env_only_ignores_saved_host_and_preserves_environment(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        host = "VESSELTRACKER_UDP_HOST"
+        port = "VESSELTRACKER_UDP_PORT"
+        self.state.parent.mkdir(parents=True)
+        self.state.write_text(json.dumps({"feeders": {"vesseltracker": {"enabled": True, "values": {host: "legacy.example:9876", port: "1234"}}}}))
+
+        def view():
+            return next(feeder for feeder in store.get_config()["feeders"] if feeder["id"] == "vesseltracker")
+
+        feeder = view()
+        self.assertEqual(feeder["env_only"], [host])
+        self.assertEqual(feeder["fields"], [{"name": port, "label": "UDP port", "required": True}])
+        self.assertIn("aisstaging.vesseltracker.com", feeder["instructions"])
+        self.assertNotIn(host, feeder["values"])
+        self.assertEqual(feeder["values"][port], "1234")
+        with self.assertRaises(ValueError):
+            store.save({"feeders": {"vesseltracker": {"enabled": True, "values": {host: "injected.example"}}}})
+        self.assertEqual(store.save({"feeders": {"vesseltracker": {"enabled": True, "values": {port: "1234"}}}}), {"rejected": [], "applied": 1})
+        self.assertNotIn(host, store.read_state()["feeders"]["vesseltracker"]["values"])
+
+        self.state.write_text(json.dumps({"feeders": {"vesseltracker": {"enabled": False, "values": {host: "legacy.example:9876"}}}}))
+        self.assertEqual(store.save({"feeders": {"vesseltracker": {"enabled": True, "values": {}}}})["rejected"][0]["missing"], ["UDP port"])
+        self.state.unlink()
+        self.environ[host] = "override.example:4567"
+        feeder = view()
+        self.assertTrue(feeder["enabled"])
+        self.assertTrue(feeder["preset"])
+        self.assertIn(host, feeder["preset_vars"])
+        self.assertEqual(feeder["values"][host], "override.example:4567")
+        self.assertEqual(store.save({"feeders": {"vesseltracker": {"enabled": True, "values": {}}}}), {"rejected": [], "applied": 1})
+
     def test_preset_values_are_locked_on_enable_and_disable(self):
         original = {"TEST_KEY": "saved", "TEST_OPTIONAL": "saved optional"}
         for variable in metadata()["env_vars"]:

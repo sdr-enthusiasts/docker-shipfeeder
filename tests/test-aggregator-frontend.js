@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {spawnSync} = require('node:child_process');
+const {spawn, spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -59,7 +59,12 @@ test('environment presets show preferred fields and additional aliases without c
           fields: [{name: 'SHIPXPLORER_SHARING_KEY', label: 'Sharing key', required: true},
             {name: 'SHIPXPLORER_SERIAL_NUMBER', label: 'Serial number', required: true}],
           preset: true, preset_vars: ['SX_SHARING_KEY', 'SERIAL_NUMBER'],
-          values: {SX_SHARING_KEY: 'alias key', SERIAL_NUMBER: 'alias serial'}}
+          values: {SX_SHARING_KEY: 'alias key', SERIAL_NUMBER: 'alias serial'}},
+        {id: 'vesseltracker', name: 'VesselTracker', url: '', instructions: '', enabled: true,
+          fields: [{name: 'VESSELTRACKER_UDP_PORT', label: 'UDP port', required: true}],
+          env_only: ['VESSELTRACKER_UDP_HOST'], preset: true,
+          preset_vars: ['VESSELTRACKER_UDP_HOST', 'VESSELTRACKER_UDP_PORT'],
+          values: {VESSELTRACKER_UDP_HOST: 'custom.example', VESSELTRACKER_UDP_PORT: '1234'}}
       ];
       await load();
       preferred = field('pelyr', 'PELYR_STATION_ID');
@@ -71,6 +76,8 @@ test('environment presets show preferred fields and additional aliases without c
         check(input && input.disabled && input.value === value && input.parentElement.textContent.includes(name), name + ' preset is visible and disabled');
       }
       check(!field('pelyr', 'PELYR_UDP_HOST'), 'unset alternative is hidden');
+      check(!field('vesseltracker', 'VESSELTRACKER_UDP_HOST'), 'environment-only host is hidden');
+      check(field('vesseltracker', 'VESSELTRACKER_UDP_PORT').disabled, 'environment port remains read-only');
       document.querySelector('#feeder-pelyr input[type="radio"][value="false"]').click();
       document.getElementById('save').click();
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -235,4 +242,178 @@ test('older loads cannot overwrite newer configuration or notices', () => {
     })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
   `;
   runBrowser(setup, checks);
+});
+
+test('select fields track user choices through saves, rejection, discard, and presets', async () => {
+  const setup = `
+    const format = {name: 'FORMAT', label: 'Format', required: true, type: 'select',
+      options: [{value: 'beast', label: 'Beast'}, {value: 'raw1090', label: 'Raw 1090'}]};
+    const feeder = (id, values, preset = false) => ({id, name: id, enabled: false, url: '', instructions: '', alternatives: '',
+      fields: [format], preset, preset_vars: preset ? ['FORMAT'] : [], values});
+    window.fixture = [feeder('configured', {FORMAT: 'beast'}), feeder('blank', {}), feeder('preset', {FORMAT: 'raw1090'}, true)];
+    window.posts = [];
+    window.rejectNext = false;
+    window.fetch = async (url, options = {}) => {
+      if (options.method === 'POST') {
+        const payload = JSON.parse(options.body);
+        window.posts.push(payload);
+        if (window.rejectNext) {
+          window.rejectNext = false;
+          return {ok: true, json: async () => ({applied: 0, rejected: [{id: 'configured', name: 'configured', missing: ['Other field']}]})};
+        }
+        for (const [id, draft] of Object.entries(payload.feeders)) {
+          const index = window.fixture.findIndex(item => item.id === id);
+          window.fixture[index] = {...window.fixture[index], enabled: draft.enabled,
+            values: {...window.fixture[index].values, ...draft.values}};
+        }
+        return {ok: true, json: async () => ({applied: 1, rejected: []})};
+      }
+      return {ok: true, json: async () => ({feeders: structuredClone(window.fixture)})};
+    };
+  `;
+  const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8')
+    .replace('<script src="app.js" defer></script>', '')
+    .replace('</body>', '<script>' + setup + '</script><script>' +
+      fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8') + '</script></body>');
+  const browser = spawn(process.env.CHROMIUM_PATH || 'chromium', [
+    '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--remote-debugging-pipe', 'about:blank',
+  ], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  let sequence = 0;
+  let buffer = '';
+  const pending = new Map();
+  browser.stdio[4].on('data', chunk => {
+    buffer += chunk.toString();
+    let end;
+    while ((end = buffer.indexOf('\0')) !== -1) {
+      const message = JSON.parse(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      if (!message.id || !pending.has(message.id)) continue;
+      const {resolve, reject} = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    }
+  });
+  const failPending = error => {
+    for (const {reject} of pending.values()) reject(error);
+    pending.clear();
+  };
+  browser.on('error', failPending);
+  browser.on('exit', () => failPending(new Error('Chromium exited unexpectedly')));
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Chromium timed out waiting for ' + method));
+    }, 10000);
+    pending.set(id, {resolve: value => { clearTimeout(timer); resolve(value); },
+      reject: error => { clearTimeout(timer); reject(error); }});
+    browser.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0');
+  });
+  try {
+    const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
+    await send('Page.navigate', {url: 'data:text/html;base64,' + Buffer.from(html).toString('base64')}, sessionId);
+    const evaluate = async expression => {
+      const result = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId);
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      return result.result.value;
+    };
+    await evaluate(`(async () => {
+      const deadline = Date.now() + 5000;
+      while (document.readyState !== 'complete' || typeof load !== 'function') {
+        if (Date.now() > deadline) throw new Error('Page did not load: ' + location.href.slice(0, 100));
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      await load();
+    })()`);
+    const state = id => evaluate(`(() => {
+      const section = document.getElementById('feeder-${id}');
+      const select = section.querySelector('select[data-variable="FORMAT"]');
+      return {value: select.value, selectedIndex: select.selectedIndex, disabled: select.disabled,
+        enabled: section.querySelector('input[type="radio"]:checked').value,
+        saveDisabled: document.getElementById('save').disabled,
+        discardDisabled: document.getElementById('discard').disabled,
+        dirty: document.getElementById('dirty-message').textContent};
+    })()`);
+    const choose = async (id, key) => {
+      await evaluate(`document.querySelector('#feeder-${id} select').focus()`);
+      const keyCode = key === 'Home' ? 36 : 35;
+      await send('Input.dispatchKeyEvent', {type: 'keyDown', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
+      await send('Input.dispatchKeyEvent', {type: 'keyUp', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
+    };
+    const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const save = async () => {
+      await click('#save');
+      await evaluate(`new Promise(resolve => {
+        const poll = () => document.getElementById('feeders').inert ? setTimeout(poll, 0) : resolve();
+        poll();
+      })`);
+    };
+    const lastPost = () => evaluate('window.posts[window.posts.length - 1]');
+
+    assert.deepEqual(await state('configured'), {value: 'beast', selectedIndex: 0, disabled: false, enabled: 'false',
+      saveDisabled: true, discardDisabled: true, dirty: 'No unsaved changes'});
+    assert.equal((await state('blank')).selectedIndex, -1, 'unconfigured select starts without a choice');
+    assert.equal((await state('blank')).value, '', 'unconfigured select remains blank');
+    assert.equal((await state('preset')).value, 'raw1090');
+    assert.equal((await state('preset')).disabled, true, 'environment preset cannot be edited');
+    await evaluate('document.activeElement.blur()');
+    await choose('preset', 'Home');
+    assert.equal((await state('preset')).value, 'raw1090', 'keyboard input cannot change the preset');
+    assert.equal((await state('preset')).saveDisabled, true, 'preset interaction does not create a draft');
+
+    await choose('configured', 'End');
+    assert.equal((await state('configured')).value, 'raw1090');
+    assert.equal((await state('configured')).saveDisabled, false, 'selection enables save');
+    assert.equal((await state('configured')).discardDisabled, false);
+    await choose('configured', 'Home');
+    assert.equal((await state('configured')).saveDisabled, true, 'returning to the baseline clears the change');
+    await choose('configured', 'End');
+    await click('#discard');
+    assert.equal((await state('configured')).value, 'beast', 'discard restores the original choice');
+    assert.equal((await state('configured')).saveDisabled, true);
+
+    await choose('configured', 'End');
+    await save();
+    assert.deepEqual(await lastPost(), {feeders: {configured: {enabled: false, values: {FORMAT: 'raw1090'}}}});
+    assert.equal((await state('configured')).value, 'raw1090', 'saved choice survives reload');
+    assert.equal((await state('configured')).saveDisabled, true);
+
+    await choose('configured', 'Home');
+    await click('#feeder-configured input[type="radio"][value="true"]');
+    await evaluate('window.rejectNext = true');
+    await save();
+    assert.deepEqual(await lastPost(), {feeders: {configured: {enabled: true, values: {FORMAT: 'beast'}}}});
+    assert.equal((await state('configured')).value, 'beast', 'rejected select draft is restored after reload');
+    assert.equal((await state('configured')).enabled, 'false', 'rejected enabled state reflects the server');
+    assert.equal((await state('configured')).saveDisabled, false, 'rejected choice remains dirty');
+    await click('#discard');
+    assert.equal((await state('configured')).value, 'raw1090', 'discard restores the server choice after rejection');
+    assert.equal((await state('configured')).saveDisabled, true);
+
+    await click('#feeder-preset input[type="radio"][value="true"]');
+    await save();
+    assert.deepEqual(await lastPost(), {feeders: {preset: {enabled: true, values: {}}}}, 'preset value is excluded from payload');
+    assert.equal((await state('preset')).value, 'raw1090');
+    assert.equal((await state('preset')).disabled, true);
+
+    await click('#feeder-blank input[type="radio"][value="true"]');
+    await save();
+    assert.deepEqual(await lastPost(), {feeders: {blank: {enabled: true, values: {FORMAT: ''}}}}, 'unconfigured choice is sent as blank');
+    assert.equal((await state('blank')).selectedIndex, -1, 'saving another setting keeps the select unconfigured');
+    await choose('blank', 'End');
+    assert.equal((await state('blank')).value, 'raw1090', 'user can select an initially blank field');
+    assert.equal((await state('blank')).saveDisabled, false);
+    await click('#discard');
+    assert.equal((await state('blank')).selectedIndex, -1, 'discard returns to the unconfigured state');
+    await choose('blank', 'End');
+    await save();
+    assert.deepEqual(await lastPost(), {feeders: {blank: {enabled: true, values: {FORMAT: 'raw1090'}}}});
+    assert.equal((await state('blank')).value, 'raw1090', 'new choice survives reload');
+    assert.equal((await state('blank')).saveDisabled, true);
+  } finally {
+    browser.kill();
+  }
 });

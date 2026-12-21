@@ -47,6 +47,31 @@ printf '%s\n' "${udp_outputs[@]}" | jq -s -e '
     ([.[] | select(.description == "AISHub (udp)")] | length == 1)' >/dev/null
 
 (
+    export AGGREGATOR_STATE_FILE="$temp_dir/vesseltracker.json"
+    jq -n '{feeders:{vesseltracker:{enabled:true,values:{VESSELTRACKER_UDP_HOST:"legacy.example:9876",VESSELTRACKER_UDP_PORT:"1234"}}}}' > "$AGGREGATOR_STATE_FILE"
+    unset VESSELTRACKER_UDP_HOST VESSELTRACKER_UDP_PORT VESSELTRACKER_TCP_HOST VESSELTRACKER_TCP_PORT
+    aggregator_apply_state "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    [[ -z "${VESSELTRACKER_UDP_HOST:-}" && "$VESSELTRACKER_UDP_PORT" == 1234 ]]
+    udp_outputs=()
+    source "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    printf '%s\n' "${udp_outputs[@]}" | jq -s -e 'any(.[]; .host == "aisstaging.vesseltracker.com" and .port == 1234)' >/dev/null
+
+    VESSELTRACKER_UDP_HOST='override.example' VESSELTRACKER_UDP_PORT=''
+    aggregator_apply_state "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    [[ "$VESSELTRACKER_UDP_HOST" == override.example && "$VESSELTRACKER_UDP_PORT" == 1234 ]]
+    udp_outputs=()
+    source "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    printf '%s\n' "${udp_outputs[@]}" | jq -s -e 'any(.[]; .host == "override.example" and .port == 1234)' >/dev/null
+
+    VESSELTRACKER_UDP_HOST='override.example:4567' VESSELTRACKER_UDP_PORT=''
+    aggregator_apply_state "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    [[ "$VESSELTRACKER_UDP_HOST" == override.example:4567 && -z "$VESSELTRACKER_UDP_PORT" ]]
+    udp_outputs=()
+    source "$repo_dir/rootfs/feeders/vesseltracker.feeder"
+    printf '%s\n' "${udp_outputs[@]}" | jq -s -e 'any(.[]; .host == "override.example" and .port == 4567)' >/dev/null
+)
+
+(
     export AGGREGATOR_STATE_FILE="$temp_dir/precedence.json"
     jq -n '{feeders:{
         pelyr:{enabled:true,values:{PELYR_STATION_ID:"web-station",PELYR_FEEDER_KEY:"web-key"}},
