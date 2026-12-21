@@ -147,8 +147,8 @@ method, it may instead be configured through Docker environment variables, with
 listed only in `env_vars` is not itself a dropdown or an editable web control.
 
 Optionally add `env_only` as an array of names from `env_vars` for settings that
-must be controlled exclusively by Docker environment variables. These names
-cannot be web fields or `enable_var`; saved web values for them are ignored.
+must not be edited on the web page. These names cannot be web fields or
+`enable_var`; Docker values are still snapshotted and restored at runtime.
 
 `WEB_CONFIG_ENABLED` is a non-empty JSON array of non-empty arrays. Each inner
 array is one complete environment method; all conditions in that array must be
@@ -167,8 +167,16 @@ A complete environment feeding method automatically enables a feeder; an
 incomplete set of environment values does not. Saved web values do not enable a
 feeder without an enabled state. Explicitly saved enabled/disabled state takes
 precedence. Non-empty environment values override saved values and make the
-feeder's web fields read-only. Disabling suppresses the built-in feed without
-deleting saved values.
+feeder's web fields read-only, so those values must be edited in Docker. Every
+successful full save records effective aggregator environment values and
+enabled/disabled states, even when nothing changed. Disabling suppresses the
+built-in feed without deleting saved values, and the disabled state is preserved.
+An `env_only` value remains hidden from the form but is included in the snapshot
+and applied at runtime after Docker variables are removed. A partial failure must
+be corrected before removing the affected Docker variables. Saved aggregator
+configuration does not cover unrelated SDR or global settings. The saved
+`/data/aggregators.json` can contain credentials; protect the persistent `/data`
+volume and its backups.
 
 ## Documentation and examples
 

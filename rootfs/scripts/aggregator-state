@@ -81,7 +81,6 @@ aggregator_apply_state() {
         fi
     done < <(jq -jn --argjson metadata "$metadata" --slurpfile state "$state_file" --arg id "$feeder_id" --arg enabled "$enabled" '
         ($metadata.env_vars // [])[] | select(type == "string") as $name |
-        select(($metadata.env_only // []) | index($name) | not) |
         (if $enabled == "true" and ($state[0].feeders[$id].values[$name] | type == "string") then $state[0].feeders[$id].values[$name] else "" end) as $value |
         select(($name | index("\u0000") | not) and ($value | index("\u0000") | not)) |
         $name, "\u0000", $value, "\u0000"' 2>/dev/null)

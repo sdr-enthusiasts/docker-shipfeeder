@@ -59,7 +59,7 @@ function changes() {
 function refreshActions() {
   const changed = Object.keys(changes()).length;
   dirtyMessage.textContent = changed ? `${changed} unsaved ${changed === 1 ? 'change' : 'changes'}` : 'No unsaved changes';
-  saveButton.disabled = saving || !changed;
+  saveButton.disabled = saving || !feeders.length;
   discardButton.disabled = saving || !changed;
 }
 
@@ -98,10 +98,13 @@ function renderFeeder(feeder) {
   if (feeder.preset) controls.append(node('p', 'notice', 'Set by environment variables. Preset values cannot be edited here.'));
   const fields = node('div', 'fields');
   const preferredNames = new Set(feeder.fields.map(field => field.name));
-  const extraFields = (feeder.preset_vars || [])
-    .filter(name => !preferredNames.has(name) && !(feeder.env_only || []).includes(name))
-    .map(name => ({name, label: name, required: false}));
-  for (const field of [...feeder.fields, ...extraFields]) {
+  const extraNames = new Set([...(feeder.preset_vars || []), ...Object.keys(feeder.values).filter(name => feeder.values[name] !== '' && feeder.values[name] != null)]);
+  const extraFields = [...extraNames]
+    .filter(name => !preferredNames.has(name) && name !== feeder.enable_var && name !== 'ADSB_CONNECTOR' && !(feeder.env_only || []).includes(name))
+    .map(name => name.endsWith('_SHAREDATA')
+      ? {name, label: name, type: 'select', options: [{value: 'true', label: 'True'}, {value: 'false', label: 'False'}]}
+      : {name, label: name, required: false});
+  for (const field of [...feeder.fields.filter(field => field.name !== feeder.enable_var), ...extraFields]) {
     const label = node('label', 'field');
     const fieldLabel = node('span', 'field-label', field.label);
     if (field.required) fieldLabel.append(node('span', 'required', ' *'));
@@ -118,7 +121,9 @@ function renderFeeder(feeder) {
     input.autocomplete = 'off';
     input.maxLength = 4096;
     input.dataset.variable = field.name;
-    input.value = feeder.values[field.name] || '';
+    input.value = !preferredNames.has(field.name) && field.type === 'select' && field.name.endsWith('_SHAREDATA')
+      ? (/^(true|yes|on|1|enabled)$/i.test(String(feeder.values[field.name] || '').trim()) ? 'true' : 'false')
+      : feeder.values[field.name] || '';
     input.disabled = feeder.preset;
     label.append(fieldLabel);
     if (preferredNames.has(field.name) && field.label !== field.name) {
@@ -162,44 +167,38 @@ async function load(reportError = true) {
 
 discardButton.addEventListener('click', () => render());
 saveButton.addEventListener('click', async () => {
-  if (saving) return;
-  const changed = changes();
-  if (!Object.keys(changed).length) return;
+  if (saving || !feeders.length) return;
+  const submitted = snapshot();
   ++loadSequence;
   saving = true;
   feederList.inert = true;
   refreshActions();
   try {
-    const response = await fetch('api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({feeders: changed})});
+    const response = await fetch('api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({feeders: submitted})});
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Unable to save changes.');
     const rejected = result.rejected || [];
-    for (const {id} of rejected) {
-      const section = document.getElementById('feeder-' + id);
-      if (section && baseline[id]) {
-        section.querySelector(`input[type="radio"][value="${baseline[id].enabled}"]`).checked = true;
-      }
-    }
     const loaded = await load(false);
     if (loaded === null) return;
     if (loaded) {
       for (const {id} of rejected) {
         const section = document.getElementById('feeder-' + id);
-        if (!section || !changed[id]) continue;
+        if (!section || !submitted[id]) continue;
+        section.querySelector(`input[type="radio"][value="${submitted[id].enabled}"]`).checked = true;
         section.querySelectorAll('[data-variable]').forEach(input => {
-          if (!input.disabled && Object.hasOwn(changed[id].values, input.dataset.variable)) {
-            input.value = changed[id].values[input.dataset.variable];
+          if (!input.disabled && Object.hasOwn(submitted[id].values, input.dataset.variable)) {
+            input.value = submitted[id].values[input.dataset.variable];
           }
         });
       }
     }
     if (rejected.length) {
       const details = rejected.map(({name, id, missing}) => `${name || id}: ${missing.join(', ')}`).join('\n');
-      showStatus(`Unable to enable or update ${rejected.length === 1 ? 'aggregator' : 'aggregators'}; information is missing or invalid:\n${details}${result.applied > 0 ? '\nOther valid changes were applied.' : ''}\nEnabled settings reflect the server; select your intended state before saving again.${loaded ? '' : '\nUnable to reload configuration.'}`, true);
+      showStatus(`Unable to enable or update ${rejected.length === 1 ? 'aggregator' : 'aggregators'}; information is missing or invalid:\n${details}${result.applied > 0 ? '\nOther valid changes were applied.' : ''}\nRejected settings remain available to edit.${loaded ? '' : '\nUnable to reload configuration.'}`, true);
     } else if (!loaded) {
       showStatus('Changes saved, but unable to reload configuration.', true);
     } else {
-      showStatus('Changes saved.');
+      showStatus('All aggregator values are stored. You can remove the aggregator environment variables.');
     }
   } catch (error) {
     showStatus(error.message || 'Unable to save changes.', true);
