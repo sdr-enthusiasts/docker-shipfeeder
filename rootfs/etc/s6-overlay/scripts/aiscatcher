@@ -628,28 +628,6 @@ if [[ -n "${AISCATCHER_MQTT_URL}" ]]; then
     add_mqtt_feed "$AISCATCHER_MQTT_URL" "$(IFS=,; printf '%s' "${mqtt_fields[*]}")"
 fi
 
-# ADSB connector becomes an additional RTLTCP receiver (beast/basestation protocol).
-# -Z (own station lat/lon for range display) has no documented JSON key and stays on the CLI:
-if [[ -n "$ADSB_CONNECTOR" ]]; then
-    readarray -d, -t connector <<< "$ADSB_CONNECTOR"
-    adsb_protocol="${connector[0]//$'\n'/}"
-    adsb_host="${connector[1]//$'\n'/}"
-    adsb_port="${connector[2]//$'\n'/}"
-    adsb_description="${connector[3]//$'\n'/}"
-    adsb_description="${adsb_description:-ADSB Input}"
-    if [[ -n "$adsb_protocol" && -n "$adsb_host" && -n "$adsb_port" ]]; then
-        if [[ ! "$adsb_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$adsb_port < 1 || 10#$adsb_port > 65535 )); then
-            "${s6wrap[@]}" echo "[ERROR] Invalid ADSB_CONNECTOR port"
-            exit 1
-        fi
-        if [[ -n "$FEEDER_LAT" && -n "$FEEDER_LONG" ]]; then
-            additional_receiver_entries+=("{\"input\":\"RTLTCP\",\"description\":$(jstr "$adsb_description"),\"rtltcp\":{\"protocol\":$(jstr "$adsb_protocol"),\"host\":$(jstr "$adsb_host"),\"port\":$((10#$adsb_port))},\"lat\":$(jstr "$FEEDER_LAT"),\"lon\":$(jstr "$FEEDER_LONG")}")
-        else
-            additional_receiver_entries+=("{\"input\":\"RTLTCP\",\"description\":$(jstr "$adsb_description"),\"rtltcp\":{\"protocol\":$(jstr "$adsb_protocol"),\"host\":$(jstr "$adsb_host"),\"port\":$((10#$adsb_port))}}")
-        fi
-    fi
-fi
-
 # Assemble the final JSON configuration document:
 config_json="{\"config\":\"aiscatcher\",\"version\":1,\"meta\":\"DTM\""
 [[ -n "$sharing_json" ]] && config_json+=",${sharing_json}"
