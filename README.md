@@ -344,19 +344,11 @@ The host must be reachable from the ShipFeeder container. A Compose service name
 
 ### Web Configuration
 
-Shipfeeder's aggregator configuration service listens on port `8088` inside the container. The Compose examples publish it on all IPv4 interfaces. Open <http://localhost:8088> on the Docker host, or `http://<docker-host-ip>:8088` from a computer on a trusted network.
+The easiest way to configure feeding multiple aggregators is by using the web aggregator configuration page. Shipfeeder's aggregator configuration service listens on port `8088` inside the container, which is by default mapped to the same port on the host. Open <http://localhost:8088> on the Docker host, or `http://<docker-host-ip>:8088` from a computer on a trusted network.
 
-**Security:** The interface is unauthenticated, and anyone who can reach it can view or change aggregator settings and credentials. Publishing it on all interfaces is dangerous on a public or untrusted network. Restrict access to trusted clients using network and firewall rules, and do not expose port `8088` publicly. Docker-published ports can bypass some host firewall configurations; verify that your rules actually block unwanted access. Other containers with network access may also reach the service.
+**Security:** The interface is unauthenticated, and anyone who can reach it can view or change aggregator settings and credentials. Do not expose the configuration page to the internet!
 
-For host-only access, replace the port mapping with `"127.0.0.1:8088:8088"` and recreate the container. To access that loopback-only binding from another computer, create an SSH tunnel and open <http://localhost:8088> on your computer:
-
-```bash
-ssh -L 8088:127.0.0.1:8088 user@docker-host
-```
-
-An authenticated reverse proxy can provide controlled remote access. Preserve the original `Host` header. To serve the interface under a URL subpath, use a trailing slash and configure the proxy to strip that prefix before forwarding requests. Restrict direct access to port `8088` so clients cannot bypass the proxy.
-
-Use the interface to enter credentials and select Enabled or Disabled for each aggregator. For an enabled aggregator, non-empty environment variables take precedence over values saved in the web interface; when any listed variable is set, the aggregator's fields are read-only in the interface. Empty environment variables do not override saved values. An aggregator's opt-in variable, if it has one, is set to true when enabled. Disabling an aggregator suppresses its listed variables even when set in the environment, but does not erase its saved values. Empty submitted fields do not clear existing values while disabled; enable the aggregator to clear them. The selection applies to that built-in feeder, not independently configured generic feeds. Saving changes restarts AIS-catcher to apply the configuration; enabling a feed still requires the inputs its feeder needs.
+Use the web page to enter credentials and select Enabled or Disabled for each aggregator. For an enabled aggregator, non-empty environment variables take precedence over values saved in the web interface. Saving changes restarts AIS-catcher to apply the configuration.
 
 Web settings, including credentials, are stored in `/data/aggregators.json`. This file is sensitive: protect access to the mapped `/data` volume and any backups. Keep the volume persistent to retain settings across container recreation.
 
