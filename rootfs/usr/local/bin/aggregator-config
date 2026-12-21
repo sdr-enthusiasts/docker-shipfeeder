@@ -125,6 +125,11 @@ def method_configured(metadata, values):
             host, separator, port = values.get(condition["host_port"], "").rpartition(":")
             return bool(host and separator and port)
         value = values.get(condition, "")
+        if condition == "ADSB_CONNECTOR":
+            if any(values.get("ADSB_CONNECTOR_" + suffix) for suffix in ("HOST", "PORT", "FORMAT", "DESCRIPTION")):
+                return False
+            parts = value.split(",")
+            return len(parts) >= 3 and parts[0] in ("beast", "raw1090") and bool(parts[1]) and 1 <= len(parts[2]) <= 5 and parts[2].isascii() and parts[2].isdigit() and 1 <= int(parts[2]) <= 65535
         if condition == metadata["enable_var"] or condition.endswith("_SHAREDATA"):
             return value.strip().lower() in ("true", "1", "on", "yes", "enabled")
         return bool(value)
@@ -180,6 +185,10 @@ class ConfigStore:
                 preset_vars = [key for key in metadata["env_vars"] if self.environ.get(key)]
                 for key in preset_vars:
                     values[key] = self.environ[key]
+                if feeder_id == "adsbconnector" and self.environ.get("ADSB_CONNECTOR") and not any(self.environ.get("ADSB_CONNECTOR_" + suffix) for suffix in ("HOST", "PORT", "FORMAT", "DESCRIPTION")):
+                    parts = self.environ["ADSB_CONNECTOR"].split(",")
+                    for suffix, value in zip(("FORMAT", "HOST", "PORT", "DESCRIPTION"), parts):
+                        values["ADSB_CONNECTOR_" + suffix] = value
                 enabled = entry.get("enabled", method_configured(metadata, self.environ))
                 result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
             return {"feeders": result, "version": self.version}

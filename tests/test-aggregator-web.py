@@ -93,6 +93,26 @@ class AggregatorTests(unittest.TestCase):
         self.assertIn("version", self.store.get_config())
         self.assertTrue(self.store.get_config()["version"])
 
+    def test_adsb_legacy_environment_display_and_enablement(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        self.environ["ADSB_CONNECTOR"] = 'beast,readsb,30005,Roof ADS-B'
+        view = next(item for item in store.get_config()["feeders"] if item["id"] == "adsbconnector")
+        self.assertTrue(view["enabled"])
+        self.assertTrue(view["preset"])
+        for key, value in {"ADSB_CONNECTOR_FORMAT": "beast", "ADSB_CONNECTOR_HOST": "readsb", "ADSB_CONNECTOR_PORT": "30005", "ADSB_CONNECTOR_DESCRIPTION": "Roof ADS-B"}.items():
+            self.assertEqual(view["values"][key], value)
+        self.assertEqual(store.save({"feeders": {"adsbconnector": {"enabled": False, "values": {}}}}), {"rejected": [], "applied": 1})
+        self.assertEqual(store.save({"feeders": {"adsbconnector": {"enabled": True, "values": {}}}}), {"rejected": [], "applied": 1})
+        self.environ["ADSB_CONNECTOR_FORMAT"] = "raw1090"
+        view = next(item for item in store.get_config()["feeders"] if item["id"] == "adsbconnector")
+        self.assertEqual(view["values"]["ADSB_CONNECTOR_FORMAT"], "raw1090")
+        self.assertNotIn("ADSB_CONNECTOR_HOST", view["values"])
+        self.assertFalse(server.method_configured(store.feeders["adsbconnector"], self.environ))
+        del self.environ["ADSB_CONNECTOR_FORMAT"]
+        for value in ("beast,readsb", "beast,readsb,0", "beast,readsb,65536", "bad,readsb,30005"):
+            self.environ["ADSB_CONNECTOR"] = value
+            self.assertFalse(server.method_configured(store.feeders["adsbconnector"], self.environ), value)
+
     def test_env_only_metadata_validation(self):
         data = metadata()
         data["env_only"] = ["TEST_ALT"]
@@ -220,7 +240,7 @@ class AggregatorTests(unittest.TestCase):
             with self.subTest(feeder=feeder_id, case="empty"):
                 self.assertFalse(enabled(feeder_id))
             for alternative in metadata["env_enabled"]:
-                environment = {condition if isinstance(condition, str) else condition["host_port"]: "true" if isinstance(condition, str) and (condition.endswith("_SHAREDATA") or condition == metadata["enable_var"]) else "host.example:1234" if isinstance(condition, dict) else "value" for condition in alternative}
+                environment = {condition if isinstance(condition, str) else condition["host_port"]: "beast,readsb,30005" if condition == "ADSB_CONNECTOR" else "true" if isinstance(condition, str) and (condition.endswith("_SHAREDATA") or condition == metadata["enable_var"]) else "host.example:1234" if isinstance(condition, dict) else "value" for condition in alternative}
                 with self.subTest(feeder=feeder_id, alternative=alternative):
                     self.assertTrue(enabled(feeder_id, **environment))
                 for condition in alternative:
@@ -260,7 +280,7 @@ class AggregatorTests(unittest.TestCase):
         store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
         expected = {
             "adsbitalia": [["ADSBITALIA_STATION_ID"]],
-            "adsbconnector": [["ADSB_CONNECTOR_HOST", "ADSB_CONNECTOR_PORT", "ADSB_CONNECTOR_FORMAT"]],
+            "adsbconnector": [["ADSB_CONNECTOR_HOST", "ADSB_CONNECTOR_PORT", "ADSB_CONNECTOR_FORMAT"], ["ADSB_CONNECTOR"]],
             "airframes": [["AIRFRAMES_STATION_ID"]],
             "aiscatcher": [["AISCATCHER_FEEDER_KEY"], ["AISCATCHER_SHAREDATA"]],
             "aiscommons": [["AISCOMMONS_UDP_PORT"], ["AISCOMMONS_SHAREDATA"]],

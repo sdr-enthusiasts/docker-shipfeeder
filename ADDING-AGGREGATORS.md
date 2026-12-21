@@ -159,6 +159,10 @@ variables and `enable_var`, which require `true`, `1`, `on`, `yes`, or `enabled`
 complete. Include legacy aliases and real combinations, but omit optional values
 that cannot enable feeding by themselves.
 
+`ADSB_CONNECTOR` is a special legacy comma-separated value: it is complete only
+with a supported format, host, and valid port, and only when no individual
+`ADSB_CONNECTOR_*` settings are present. The web page displays its parsed values.
+
 A complete environment feeding method automatically enables a feeder; an
 incomplete set of environment values does not. Saved web values do not enable a
 feeder without an enabled state. Explicitly saved enabled/disabled state takes
