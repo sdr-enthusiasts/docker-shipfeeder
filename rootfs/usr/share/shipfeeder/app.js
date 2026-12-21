@@ -195,7 +195,7 @@ saveButton.addEventListener('click', async () => {
     }
     if (rejected.length) {
       const details = rejected.map(({name, id, missing}) => `${name || id}: ${missing.join(', ')}`).join('\n');
-      showStatus(`Unable to enable or update ${rejected.length === 1 ? 'aggregator' : 'aggregators'}; required information is missing:\n${details}${result.applied > 0 ? '\nOther valid changes were applied.' : ''}\nEnabled settings reflect the server; select your intended state before saving again.${loaded ? '' : '\nUnable to reload configuration.'}`, true);
+      showStatus(`Unable to enable or update ${rejected.length === 1 ? 'aggregator' : 'aggregators'}; information is missing or invalid:\n${details}${result.applied > 0 ? '\nOther valid changes were applied.' : ''}\nEnabled settings reflect the server; select your intended state before saving again.${loaded ? '' : '\nUnable to reload configuration.'}`, true);
     } else if (!loaded) {
       showStatus('Changes saved, but unable to reload configuration.', true);
     } else {

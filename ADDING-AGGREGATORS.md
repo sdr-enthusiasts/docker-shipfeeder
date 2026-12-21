@@ -101,16 +101,16 @@ every method so incomplete configuration adds no feed.
 
 ## Web configuration metadata
 
-Add exactly one single-line `# WEB_CONFIG:` comment and one single-line
-`# WEB_CONFIG_ENABLED:` comment. Replace all fictional values with verified
-service details:
+Add exactly one single-line comment beginning `# WEB_CONFIG: ` and one
+beginning `# WEB_CONFIG_ENABLED: `, including the space after each colon.
+Replace all fictional values with verified service details:
 
 ```bash
 # WEB_CONFIG: {"name":"Example AIS","url":"https://example.com/register","instructions":"Register and enter your station ID and feeder key.","fields":[{"name":"EXAMPLEAIS_STATION_ID","label":"Station ID","required":true},{"name":"EXAMPLEAIS_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"],"alternatives":""}
 # WEB_CONFIG_ENABLED: [["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"]]
 ```
 
-The `WEB_CONFIG` object must contain exactly:
+The `WEB_CONFIG` object must contain these keys:
 
 - `name`: non-empty display name.
 - `url`: an HTTP/HTTPS registration or service URL, or `""`.
@@ -134,9 +134,17 @@ display `label`. For example:
 ```
 
 Use the feeder's accepted values, and include the variable in `env_vars` and the
-appropriate `WEB_CONFIG_ENABLED` methods. Use the existing enabled/disabled
-control for a sharing opt-in instead of adding a duplicate boolean field. Fields
-without `type` and `options` are text inputs.
+appropriate `WEB_CONFIG_ENABLED` methods. The API rejects invalid submitted
+choices for an enabled feeder without blocking valid changes to other feeders.
+Fields without `type` and `options` are text inputs.
+
+For a preferred shared feed controlled by `PREFIX_SHAREDATA`, set `enable_var`
+to that variable and include it in `env_vars` and `WEB_CONFIG_ENABLED`. The
+page's Enabled/Disabled radio buttons control sharing; do not add a duplicate
+true/false field. If shared feeding is only an alternative to the preferred web
+method, it may instead be configured through Docker environment variables, with
+`enable_var` empty. Document that alternative accurately. A `SHAREDATA` variable
+listed only in `env_vars` is not itself a dropdown or an editable web control.
 
 Optionally add `env_only` as an array of names from `env_vars` for settings that
 must be controlled exclusively by Docker environment variables. These names
@@ -151,10 +159,12 @@ variables and `enable_var`, which require `true`, `1`, `on`, `yes`, or `enabled`
 complete. Include legacy aliases and real combinations, but omit optional values
 that cannot enable feeding by themselves.
 
-Environment values automatically enable a feeder; saved web values do not.
-Explicitly saved enabled/disabled state takes precedence. Non-empty environment
-values override saved values and make those web fields read-only. Disabling
-suppresses the feeder's listed variables without deleting saved values.
+A complete environment feeding method automatically enables a feeder; an
+incomplete set of environment values does not. Saved web values do not enable a
+feeder without an enabled state. Explicitly saved enabled/disabled state takes
+precedence. Non-empty environment values override saved values and make the
+feeder's web fields read-only. Disabling suppresses the built-in feed without
+deleting saved values.
 
 ## Documentation and examples
 

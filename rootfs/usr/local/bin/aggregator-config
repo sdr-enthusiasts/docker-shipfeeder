@@ -203,8 +203,18 @@ class ConfigStore:
                 environment = {key: self.environ[key] for key in metadata["env_vars"] if self.environ.get(key)}
                 environment_complete = method_configured(metadata, {key: value if value.strip() else "" for key, value in environment.items()})
                 if not environment:
+                    invalid_choices = [
+                        field for field in metadata["fields"]
+                        if field.get("type") == "select"
+                        and entry["values"].get(field["name"], "")
+                        and entry["values"][field["name"]] not in {option["value"] for option in field["options"]}
+                    ]
+                    if invalid_choices and entry["enabled"]:
+                        rejected.append({"id": feeder_id, "name": metadata["name"], "missing": [field["label"] + " (invalid selection)" for field in invalid_choices]})
+                        continue
+                    invalid_names = {field["name"] for field in invalid_choices}
                     for key, value in entry["values"].items():
-                        if entry["enabled"] or value or not values.get(key):
+                        if key not in invalid_names and (entry["enabled"] or value or not values.get(key)):
                             values[key] = value
                 if entry["enabled"] and not environment_complete:
                     effective = {} if method_configured(metadata, environment) else {key: value for key, value in values.items() if key != metadata["enable_var"]}

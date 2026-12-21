@@ -634,6 +634,28 @@ class AggregatorTests(unittest.TestCase):
         self.assertFalse(self.state.exists())
         self.restart.assert_not_called()
 
+    def test_select_values_validate_per_feeder_and_allow_disabling(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        values = {"ADSB_CONNECTOR_HOST": "localhost", "ADSB_CONNECTOR_PORT": "30005", "ADSB_CONNECTOR_FORMAT": "beast"}
+        store.save({"feeders": {"adsbconnector": {"enabled": True, "values": values}}})
+        payload = {"feeders": {
+            "adsbconnector": {"enabled": True, "values": {**values, "ADSB_CONNECTOR_FORMAT": "invalid"}},
+            "boatbeacon": {"enabled": True, "values": {}},
+        }}
+        result = store.save(payload)
+        self.assertEqual(result["applied"], 1)
+        self.assertEqual(result["rejected"][0]["id"], "adsbconnector")
+        self.assertIn("ADSB source format (invalid selection)", result["rejected"][0]["missing"])
+        self.assertEqual(store.read_state()["feeders"]["adsbconnector"]["values"], values)
+        self.assertTrue(store.read_state()["feeders"]["boatbeacon"]["enabled"])
+        payload["feeders"]["adsbconnector"]["enabled"] = False
+        del payload["feeders"]["boatbeacon"]
+        self.assertEqual(store.save(payload), {"rejected": [], "applied": 1})
+        self.assertEqual(store.read_state()["feeders"]["adsbconnector"], {"enabled": False, "values": values})
+        values["ADSB_CONNECTOR_FORMAT"] = "raw1090"
+        self.assertEqual(store.save({"feeders": {"adsbconnector": {"enabled": True, "values": values}}}), {"rejected": [], "applied": 1})
+        self.assertEqual(store.read_state()["feeders"]["adsbconnector"]["values"], values)
+
     def test_real_credentials_and_environment_alternatives(self):
         store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
 
