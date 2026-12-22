@@ -366,10 +366,6 @@ If you ever need to roll back to using environment variables, uncomment the corr
 
 If you need to back up your web config settings, you can do so by copying the file `.../data/aggregators.json` to a safe location. 
 
-Each saved aggregator has a `managed_by_env` boolean. It is `true` when any non-empty Docker environment variable belonging to that aggregator is present, even if the aggregator is disabled or its configuration is incomplete. The flag is refreshed on configuration service startup and on save; it is informational and does not determine precedence or enablement.
-
-Every successful full save records the effective aggregator settings and enabled/disabled states, including Docker environment values, even when nothing was changed on the page. After a successful save, aggregator environment variables can be removed from Compose and the container recreated; verify feeding afterward. Docker values still take precedence and keep the affected fields read-only while present. This does not migrate unrelated SDR or global settings. If any aggregator is rejected or saving fails, do not remove its environment variables until it has been saved successfully.
-
 ### Output Filtering
 
 These settings are applied to all generated UDP, TCP, HTTP and MQTT outputs, the console and the web viewer. Set them once for the instance; setting a filter value enables AIS-catcher's output filter automatically. List values are comma-separated, without spaces. See [AIS-catcher message filtering](https://jvde-github.github.io/AIS-catcher-docs/configuration/output/message-filtering/#filter-settings) for details.
