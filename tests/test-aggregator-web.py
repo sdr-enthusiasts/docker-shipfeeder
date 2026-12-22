@@ -171,17 +171,17 @@ class AggregatorTests(unittest.TestCase):
         gamma = {"enabled": True, "values": {"GAMMA_OPTIONAL": "kept"}, "managed_by_env": False}
         unknown = {"enabled": False, "values": {"EXTRA": "kept"}, "managed_by_env": True}
         self.store.write_state({"feeders": {"zebra": zebra, "gamma": gamma, "unknown": unknown}})
-        self.environ.update(TEST_OPTIONAL="partial", GAMMA_OPTIONAL="partial")
+        self.environ.update(GAMMA_OPTIONAL="partial")
         before = self.state.read_bytes()
         self.assertEqual(self.store.save(self.post())["applied"], 0)
         self.assertEqual(self.state.read_bytes(), before)
         self.restart.assert_not_called()
         result = self.store.save({"feeders": {"zebra": {"enabled": True, "values": {}}, "alpha": {"enabled": False, "values": {}}}})
         self.assertEqual(result["applied"], 1)
-        self.assertEqual({entry["id"] for entry in result["rejected"]}, {"zebra", "gamma"})
+        self.assertEqual({entry["id"] for entry in result["rejected"]}, {"zebra"})
         self.assertEqual(self.store.read_state()["feeders"], {
-            "zebra": {**zebra, "managed_by_env": True},
-            "gamma": {**gamma, "managed_by_env": True},
+            "zebra": {**zebra, "managed_by_env": False},
+            "gamma": {"enabled": True, "values": {"GAMMA_OPTIONAL": "partial"}, "managed_by_env": True},
             "alpha": {"enabled": False, "values": {}, "managed_by_env": False},
             "unknown": unknown,
         })
@@ -323,11 +323,11 @@ class AggregatorTests(unittest.TestCase):
                 self.assertEqual(self.store.read_state()["feeders"]["zebra"]["values"]["TEST_KEY"], value)
                 self.assertEqual(self.store.get_config()["feeders"][0]["values"]["TEST_KEY"], value)
 
-    def test_whitespace_environment_uses_saved_alternative(self):
+    def test_whitespace_environment_does_not_override_missing_validation(self):
         self.store.save(self.post(False, {"TEST_ALT": "saved alternative"}))
         self.environ.update(TEST_KEY=" ")
         result = self.store.save(self.post())
-        self.assertEqual(result, {"rejected": [], "applied": 1})
+        self.assertEqual(result, {"rejected": [{"id": "zebra", "name": "Zebra", "missing": ["Key"]}], "applied": 0})
 
     def test_partial_environment_uses_retained_values_not_submitted_values(self):
         store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
@@ -335,6 +335,8 @@ class AggregatorTests(unittest.TestCase):
         original = {"PELYR_STATION_ID": "saved-id", "PELYR_FEEDER_KEY": "saved-key"}
         self.environ["PELYR_FEEDER_KEY"] = "environment-key"
         self.assertEqual(store.save(payload(original))["rejected"][0]["missing"], ["Station ID"])
+        self.assertEqual(store.save({"feeders": {"pelyr": {"enabled": False, "values": original}}}), {"rejected": [], "applied": 1})
+        self.assertEqual(store.read_state()["feeders"]["pelyr"]["values"], {"PELYR_FEEDER_KEY": "environment-key"})
         self.assertEqual(store.save({"feeders": {"pelyr": {"enabled": False, "values": original}}}), {"rejected": [], "applied": 1})
         self.assertEqual(store.read_state()["feeders"]["pelyr"]["values"], {"PELYR_FEEDER_KEY": "environment-key"})
         self.environ.clear()
@@ -385,6 +387,7 @@ class AggregatorTests(unittest.TestCase):
         self.environ.clear()
         view = next(item for item in store.get_config()["feeders"] if item["id"] == "vesseltracker")
         self.assertTrue(view["enabled"])
+        self.assertTrue(view["hidden_method_configured"])
         self.assertNotIn("VESSELTRACKER_UDP_HOST", view["values"])
         self.assertNotIn("VESSELTRACKER_UDP_HOST", [field["name"] for field in view["fields"]])
         self.assertEqual(self.runtime_values("vesseltracker")["VESSELTRACKER_UDP_HOST"], "override.example:4567")
@@ -983,9 +986,123 @@ class AggregatorTests(unittest.TestCase):
         store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
         payload = {"feeders": {"pelyr": {"enabled": True, "values": {}}}}
         self.environ["PELYR_UDP_HOST"] = "host.example"
+        self.assertFalse(server.method_configured(store.feeders["pelyr"], self.environ))
         self.assertEqual(store.save(payload)["rejected"][0]["missing"], ["Station ID", "Feeder key"])
         self.environ["PELYR_UDP_HOST"] = "host.example:1234"
         self.assertEqual(store.save(payload), {"rejected": [], "applied": 1})
+
+    def test_incomplete_docker_transitions_and_saved_values(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        self.environ["PELYR_FEEDER_KEY"] = "docker-key"
+        payload = lambda enabled: {"feeders": {"pelyr": {"enabled": enabled, "values": {"PELYR_STATION_ID": "injected"}}}}
+        view = lambda: next(item for item in store.get_config()["feeders"] if item["id"] == "pelyr")
+        self.assertEqual(view()["missing_env_vars"], ["PELYR_STATION_ID"])
+        self.assertFalse(view()["enabled"])
+        self.assertEqual(store.save(payload(True))["rejected"][0]["missing"], ["Station ID"])
+        store.write_state({"feeders": {"pelyr": {"enabled": True, "values": {}}}})
+        self.assertTrue(view()["enabled"])
+        self.assertEqual(store.save(payload(True)), {"rejected": [], "applied": 1})
+        self.assertEqual(store.save(payload(False)), {"rejected": [], "applied": 1})
+        self.assertEqual(store.save(payload(True))["rejected"][0]["missing"], ["Station ID"])
+        self.assertFalse(store.read_state()["feeders"]["pelyr"]["enabled"])
+        self.environ["PELYR_STATION_ID"] = "docker-id"
+        self.assertEqual(view()["missing_env_vars"], [])
+        self.assertEqual(store.save(payload(True)), {"rejected": [], "applied": 1})
+        self.environ.clear()
+        store.save({"feeders": {"pelyr": {"enabled": False, "values": {"PELYR_STATION_ID": "saved-id"}}}})
+        self.environ["PELYR_FEEDER_KEY"] = "docker-key"
+        self.assertEqual(view()["missing_env_vars"], [])
+        self.assertEqual(store.save(payload(True)), {"rejected": [], "applied": 1})
+        runtime = self.runtime_values("pelyr", self.environ)
+        self.assertEqual((runtime["PELYR_STATION_ID"], runtime["PELYR_FEEDER_KEY"]), ("saved-id", "docker-key"))
+
+    def test_docker_missing_aliases_and_implicit_enable(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        def view(feeder_id):
+            return next(item for item in store.get_config()["feeders"] if item["id"] == feeder_id)
+        def save(feeder_id):
+            return store.save({"feeders": {feeder_id: {"enabled": True, "values": {}}}})
+
+        self.environ["ADSB_CONNECTOR"] = "beast,readsb,30005"
+        self.assertEqual(view("adsbconnector")["missing_env_vars"], [])
+        self.assertEqual(save("adsbconnector"), {"rejected": [], "applied": 1})
+        self.environ["ADSB_CONNECTOR_FORMAT"] = "raw1090"
+        self.assertEqual(view("adsbconnector")["missing_env_vars"], ["ADSB_CONNECTOR_HOST", "ADSB_CONNECTOR_PORT"])
+        self.assertEqual(store.save({"feeders": {"adsbconnector": {"enabled": False, "values": {}}}}), {"rejected": [], "applied": 1})
+        self.assertEqual(save("adsbconnector")["rejected"][0]["missing"], ["ADSB source host", "ADSB source port"])
+        self.environ.clear()
+        self.environ["SX_SHARING_KEY"] = "key"
+        self.assertEqual(view("shipxplorer")["missing_env_vars"], ["SHIPXPLORER_SERIAL_NUMBER"])
+        self.environ["SERIAL_NUMBER"] = "serial"
+        self.assertEqual(view("shipxplorer")["missing_env_vars"], [])
+        self.assertEqual(save("shipxplorer"), {"rejected": [], "applied": 1})
+        self.environ.clear()
+        self.environ["BOATBEACON_SHAREDATA"] = "false"
+        self.assertEqual(view("boatbeacon")["missing_env_vars"], [])
+        self.assertEqual(save("boatbeacon"), {"rejected": [], "applied": 1})
+        self.environ.clear()
+        self.assertEqual(view("pelyr")["missing_env_vars"], [])
+
+    def test_docker_alternatives_and_saved_alias_precedence(self):
+        store = server.ConfigStore(FEEDERS, self.state, self.environ, self.restart)
+        def view(feeder_id):
+            return next(item for item in store.get_config()["feeders"] if item["id"] == feeder_id)
+        def save(feeder_id):
+            return store.save({"feeders": {feeder_id: {"enabled": True, "values": {}}}})
+
+        for value in ("beast,readsb", "beast,readsb,0", "bad,readsb,30005"):
+            with self.subTest(legacy=value):
+                self.environ.clear()
+                self.environ["ADSB_CONNECTOR"] = value
+                self.assertEqual(view("adsbconnector")["missing_env_vars"], ["ADSB_CONNECTOR_HOST", "ADSB_CONNECTOR_PORT", "ADSB_CONNECTOR_FORMAT"])
+                self.assertEqual(save("adsbconnector")["applied"], 0)
+        self.environ.clear()
+        store.write_state({"feeders": {"shipxplorer": {"enabled": False, "values": {"SHIPXPLORER_SHARING_KEY": "old-key", "SHIPXPLORER_SERIAL_NUMBER": "saved-serial"}}}})
+        for key in ("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"):
+            with self.subTest(key=key):
+                self.environ.clear()
+                self.environ[key] = "docker-key"
+                self.assertEqual(view("shipxplorer")["missing_env_vars"], [])
+                self.assertEqual(save("shipxplorer"), {"rejected": [], "applied": 1})
+                runtime = self.runtime_values("shipxplorer", self.environ)
+                self.assertEqual(runtime[key], "docker-key")
+                self.assertEqual(runtime["SHIPXPLORER_SERIAL_NUMBER"], "saved-serial")
+                store.save({"feeders": {"shipxplorer": {"enabled": False, "values": {}}}})
+
+    def test_docker_implicit_enable_still_requires_mandatory_fields(self):
+        self.environ["TEST_ENABLE"] = "false"
+        self.store.write_state({"feeders": {"zebra": {"enabled": False, "values": {"TEST_ENABLE": "true"}}}})
+        view = self.store.get_config()["feeders"][0]
+        self.assertEqual(view["missing_env_vars"], ["TEST_KEY"])
+        self.assertEqual(self.store.save(self.post())["rejected"][0]["missing"], ["Key"])
+        self.environ["TEST_KEY"] = "docker-key"
+        self.assertEqual(self.store.get_config()["feeders"][0]["missing_env_vars"], [])
+        self.assertEqual(self.store.save(self.post()), {"rejected": [], "applied": 1})
+
+    def test_whitespace_docker_credential_is_reported_missing(self):
+        self.environ["TEST_KEY"] = "   "
+        self.store.write_state({"feeders": {"zebra": {"enabled": False, "values": {}}}})
+        self.assertEqual(self.store.get_config()["feeders"][0]["missing_env_vars"], ["TEST_KEY"])
+        self.assertEqual(self.store.save(self.post())["rejected"][0]["missing"], ["Key"])
+
+    def test_http_docker_missing_configuration(self):
+        self.environ["TEST_OPTIONAL"] = "docker"
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(self.store, self.root))
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        connection = http.client.HTTPConnection(*httpd.server_address)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/api/config")
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(response.read())["feeders"][0]["missing_env_vars"], ["TEST_KEY"])
+        connection.request("POST", "/api/config", json.dumps(self.post()), {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(response.read()), {"ok": True, "rejected": [{"id": "zebra", "name": "Zebra", "missing": ["Key"]}], "applied": 0})
 
     def test_http_partial_save_response(self):
         self.store.feeders["alpha"] = metadata("Alpha")

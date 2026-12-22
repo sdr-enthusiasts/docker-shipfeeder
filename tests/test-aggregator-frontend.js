@@ -41,6 +41,88 @@ function runBrowser(setup, checks) {
   assert.equal(match[1], 'PASS');
 }
 
+test('disabled feeders require mandatory values before changing feeding state', () => {
+  const setup = `
+    const feeder = (id, values, enabled = false, extra = {}) => ({id, name: id, enabled, values,
+      fields: [{name: 'KEY', label: 'Key', required: true}], preset: false, ...extra});
+    window.fixture = [
+      feeder('missing', {}), feeder('running', {KEY: 'saved'}, true),
+      feeder('preset', {KEY: 'docker'}, false, {preset: true, preset_vars: ['KEY'], missing_env_vars: []}),
+      feeder('preset-unknown', {}, false, {preset: true}),
+      feeder('preset-incomplete', {KEY: 'docker'}, false, {preset: true, preset_vars: ['KEY'], missing_env_vars: ['TOKEN', 'STATION']}),
+      feeder('preset-running', {}, true, {preset: true, missing_env_vars: ['KEY']}),
+      feeder('alternative', {PORT: '1234'}, false, {env_enabled: [['KEY'], ['PORT']]}),
+      {id: 'combined', name: 'combined', enabled: false, values: {}, preset: false,
+        fields: [{name: 'STATION', label: 'Station', required: true}, {name: 'TOKEN', label: 'Token', required: false}],
+        env_enabled: [['STATION', 'TOKEN'], ['PORT']]},
+      feeder('hidden', {}, false, {hidden_method_configured: true}),
+      {id: 'shared', name: 'shared', enabled: false, values: {}, fields: [], preset: false}
+    ];
+    window.fetch = async () => ({ok: true, json: async () => ({feeders: structuredClone(window.fixture)})});
+  `;
+  const checks = `
+    (async () => {
+      const check = (condition, message) => { if (!condition) throw new Error(message); };
+      const section = id => document.getElementById('feeder-' + id);
+      const radios = id => [...section(id).querySelectorAll('input[type="radio"]')];
+      const key = id => section(id).querySelector('[data-variable="KEY"]');
+      const input = (id, value) => { key(id).value = value; key(id).dispatchEvent(new Event('input', {bubbles: true})); };
+      await load();
+      check(radios('missing').every(radio => radio.disabled), 'missing values lock both radio buttons');
+      check(section('missing').querySelector('.mode').classList.contains('unavailable'), 'locked controls are greyed out');
+      check(!key('missing').disabled, 'required field remains editable');
+      const station = section('combined').querySelector('[data-variable="STATION"]');
+      const token = section('combined').querySelector('[data-variable="TOKEN"]');
+      station.value = 'station'; station.dispatchEvent(new Event('input', {bubbles: true}));
+      check(radios('combined').every(radio => radio.disabled), 'a partially complete feeding method remains locked');
+      token.value = 'token'; token.dispatchEvent(new Event('input', {bubbles: true}));
+      check(radios('combined').every(radio => !radio.disabled), 'a complete feeding method unlocks the selector');
+      input('missing', '  ');
+      check(radios('missing').every(radio => radio.disabled), 'whitespace does not satisfy mandatory fields');
+      input('missing', 'key');
+      check(radios('missing').every(radio => !radio.disabled), 'entering values unlocks selector');
+      radios('missing')[0].click();
+      input('missing', '');
+      check(radios('missing').every(radio => !radio.disabled), 'enabled feeder can still be disabled with missing values');
+      radios('missing')[1].click();
+      check(radios('missing').every(radio => radio.disabled), 'selector locks after disabling incomplete feeder');
+      input('running', '');
+      check(radios('running').every(radio => !radio.disabled), 'existing enabled feeder can always be disabled');
+      radios('running')[1].click();
+      check(radios('running').every(radio => radio.disabled), 'disabled incomplete feeder is locked');
+      for (const id of ['preset', 'preset-unknown', 'alternative', 'hidden', 'shared']) {
+        check(radios(id).every(radio => !radio.disabled), id + ' complete alternative stays available');
+      }
+      check(!section('preset-unknown').querySelector('.notice').textContent.includes(' is missing'), 'no missing claim without an array');
+      check(radios('preset-incomplete').every(radio => radio.disabled), 'Docker-managed incomplete feeder is locked');
+      check(key('preset-incomplete').disabled, 'Docker-managed fields remain disabled');
+      check(section('preset-incomplete').querySelector('.mode').classList.contains('unavailable'), 'incomplete Docker selector is greyed out');
+      const notice = section('preset-incomplete').querySelector('.notice');
+      const messages = [...notice.querySelectorAll('li')].map(item => item.textContent);
+      check(messages.length === 2 && messages[0] === 'TOKEN is missing - add this variable to your Docker environment to enable this aggregator.' && messages[1] === 'STATION is missing - add this variable to your Docker environment to enable this aggregator.', 'each missing environment variable is listed');
+      input('preset-incomplete', 'manipulated');
+      radios('preset-incomplete')[0].click();
+      check(radios('preset-incomplete').every(radio => radio.disabled) && !radios('preset-incomplete')[0].checked, 'field manipulation and clicks cannot unlock or enable an incomplete preset');
+      check(radios('preset-running').every(radio => !radio.disabled), 'enabled incomplete Docker feeder can be disabled');
+      radios('preset-running')[1].click();
+      check(radios('preset-running').every(radio => radio.disabled) && radios('preset-running')[1].checked, 'disabled incomplete Docker feeder becomes locked');
+      radios('preset-running')[0].click();
+      check(radios('preset-running')[1].checked, 'locked Docker feeder cannot be re-enabled');
+      document.getElementById('discard').click();
+      check(radios('missing').every(radio => radio.disabled), 'discard restores selector availability');
+      check(radios('preset-running').every(radio => !radio.disabled) && radios('preset-running')[0].checked, 'discard restores enabled Docker feeder');
+      window.fixture.find(feeder => feeder.id === 'preset-incomplete').missing_env_vars = ['REPLACEMENT'];
+      await load();
+      check(section('preset-incomplete').querySelector('.notice').textContent.includes('REPLACEMENT is missing') && !section('preset-incomplete').querySelector('.notice').textContent.includes('TOKEN is missing'), 'reload updates missing environment notice');
+      window.fixture.find(feeder => feeder.id === 'preset-incomplete').missing_env_vars = [];
+      await load();
+      check(radios('preset-incomplete').every(radio => !radio.disabled) && !section('preset-incomplete').querySelector('.notice').textContent.includes(' is missing'), 'reload unlocks complete Docker feeder and clears missing notice');
+      document.getElementById('test-results').textContent = 'PASS';
+    })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
+  `;
+  runBrowser(setup, checks);
+});
+
 test('unchanged snapshots require loaded feeders and survive a timed-out save', () => {
   const setup = `
     window.fixture = [
@@ -545,7 +627,7 @@ test('select fields track user choices through saves, rejection, discard, and pr
 
     await click('#feeder-blank input[type="radio"][value="true"]');
     await save();
-    await assertPost('blank', {enabled: true, values: {FORMAT: ''}});
+    await assertPost('blank', {enabled: false, values: {FORMAT: ''}});
     assert.equal((await state('blank')).selectedIndex, -1, 'saving another setting keeps the select unconfigured');
     await choose('blank', 'End');
     assert.equal((await state('blank')).value, 'raw1090', 'user can select an initially blank field');
@@ -553,6 +635,7 @@ test('select fields track user choices through saves, rejection, discard, and pr
     await click('#discard');
     assert.equal((await state('blank')).selectedIndex, -1, 'discard returns to the unconfigured state');
     await choose('blank', 'End');
+    await click('#feeder-blank input[type="radio"][value="true"]');
     await save();
     await assertPost('blank', {enabled: true, values: {FORMAT: 'raw1090'}});
     assert.equal((await state('blank')).value, 'raw1090', 'new choice survives reload');

@@ -170,6 +170,44 @@ def effective_values(feeder_id, metadata, saved, environment):
     return values
 
 
+def missing_configuration(feeder_id, metadata, values, environment):
+    effective = {key: value if value.strip() else "" for key, value in values.items()}
+    if metadata["enable_var"] and metadata["enable_var"] not in environment:
+        effective.pop(metadata["enable_var"], None)
+    if method_configured(metadata, effective):
+        return []
+    required = [field["name"] for field in metadata["fields"] if field["required"] and not effective.get(field["name"])]
+    implicit = dict(effective)
+    if metadata["enable_var"]:
+        implicit[metadata["enable_var"]] = "true"
+    if not required and method_configured(metadata, implicit):
+        return []
+    present = dict(effective)
+    if feeder_id == "shipxplorer":
+        for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):
+            if any(effective.get(key) for key in aliases):
+                present[aliases[-1]] = "true"
+    fields = metadata["fields"]
+    field_names = {field["name"] for field in fields}
+    preferred = [alternative for alternative in metadata["env_enabled"] if all(isinstance(condition, str) and condition in field_names for condition in alternative)]
+    candidates = [[field["name"] for field in fields if field["name"] in alternative and not present.get(field["name"])] for alternative in preferred]
+    candidates = [candidate for candidate in candidates if candidate]
+    if candidates:
+        return min(candidates, key=len)
+    if required:
+        return required
+    alternatives = []
+    for alternative in metadata["env_enabled"]:
+        missing = []
+        for condition in alternative:
+            name = condition if isinstance(condition, str) else condition["host_port"]
+            if not method_configured({**metadata, "env_enabled": [[condition]]}, implicit):
+                missing.append(name)
+        if missing:
+            alternatives.append(missing)
+    return min(alternatives, key=len, default=[])
+
+
 class ConfigStore:
     def __init__(self, feeder_dir="/feeders", state_path="/data/aggregators.json", environ=None, restart=None):
         self.feeders = discover_feeders(feeder_dir)
@@ -234,6 +272,8 @@ class ConfigStore:
                 entry = state.get(feeder_id, {})
                 environment = environment_values(metadata, self.environ)
                 values = effective_values(feeder_id, metadata, entry.get("values", {}), environment)
+                missing_env_vars = missing_configuration(feeder_id, metadata, values, environment) if environment else []
+                hidden_method_configured = method_configured(metadata, {key: values[key] for key in metadata.get("env_only", []) if key in values})
                 values = {key: value for key, value in values.items() if key not in metadata.get("env_only", []) or key in environment}
                 preset_vars = list(environment)
                 if feeder_id == "adsbconnector" and values.get("ADSB_CONNECTOR") and not any(values.get("ADSB_CONNECTOR_" + suffix) for suffix in ("HOST", "PORT", "FORMAT", "DESCRIPTION")):
@@ -241,7 +281,7 @@ class ConfigStore:
                     for suffix, value in zip(("FORMAT", "HOST", "PORT", "DESCRIPTION"), parts):
                         values["ADSB_CONNECTOR_" + suffix] = value
                 enabled = entry.get("enabled", method_configured(metadata, environment))
-                result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
+                result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars, "hidden_method_configured": hidden_method_configured, "missing_env_vars": missing_env_vars})
             return {"feeders": result, "version": self.version}
 
     def save(self, payload):
@@ -269,6 +309,12 @@ class ConfigStore:
                 previous = state["feeders"].get(feeder_id, {})
                 entry = requested.get(feeder_id, {"enabled": previous.get("enabled", environment_complete), "values": {}})
                 values = effective_values(feeder_id, metadata, previous.get("values", {}), environment)
+                if environment and entry["enabled"] and not previous.get("enabled", environment_complete):
+                    missing = missing_configuration(feeder_id, metadata, values, environment)
+                    if missing:
+                        labels = {field["name"]: field["label"] for field in metadata["fields"]}
+                        rejected.append({"id": feeder_id, "name": metadata["name"], "missing": [labels.get(name, name) for name in missing]})
+                        continue
                 if not environment:
                     invalid_choices = [
                         field for field in metadata["fields"]
@@ -283,7 +329,7 @@ class ConfigStore:
                     for key, value in entry["values"].items():
                         if key not in invalid_names and (entry["enabled"] or value or not values.get(key)):
                             values[key] = value
-                if entry["enabled"] and not environment_complete:
+                if entry["enabled"] and not environment:
                     effective = {} if method_configured(metadata, environment) else {key: value for key, value in values.items() if key != metadata["enable_var"]}
                     if feeder_id == "shipxplorer":
                         for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):

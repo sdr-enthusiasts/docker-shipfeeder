@@ -78,6 +78,39 @@ function refreshActions() {
   discardButton.disabled = saving || !changed;
 }
 
+function updateFeedingAvailability(section, feeder) {
+  const radios = section.querySelectorAll('input[type="radio"]');
+  const selected = section.querySelector('input[type="radio"]:checked');
+  const values = {...feeder.values};
+  section.querySelectorAll('[data-variable]').forEach(input => {
+    values[input.dataset.variable] = input.value;
+  });
+  const configured = (feeder.env_enabled || []).some(alternative => alternative.every(condition => {
+    if (typeof condition !== 'string') {
+      const value = values[condition.host_port] || '';
+      const separator = value.lastIndexOf(':');
+      return separator > 0 && separator < value.length - 1;
+    }
+    const value = values[condition] || '';
+    if (condition === 'ADSB_CONNECTOR') {
+      if (['HOST', 'PORT', 'FORMAT', 'DESCRIPTION'].some(suffix => values['ADSB_CONNECTOR_' + suffix])) return false;
+      const [format, host, port] = value.split(',');
+      return ['beast', 'raw1090'].includes(format) && !!host && /^\d{1,5}$/.test(port || '') && Number(port) >= 1 && Number(port) <= 65535;
+    }
+    if (condition === feeder.enable_var || condition.endsWith('_SHAREDATA')) {
+      return /^(true|1|on|yes|enabled)$/i.test(value.trim());
+    }
+    return !!value.trim();
+  }));
+  const required = feeder.fields.filter(field => field.required);
+  const requiredComplete = required.every(field => (values[field.name] || '').trim());
+  const complete = feeder.hidden_method_configured || configured || (requiredComplete && (!required.length || !(feeder.env_enabled || []).length || !!feeder.enable_var));
+  const missing = feeder.preset ? Array.isArray(feeder.missing_env_vars) && feeder.missing_env_vars.length > 0 : !complete;
+  const disabled = selected.value === 'false' && missing;
+  radios.forEach(radio => { radio.disabled = disabled; });
+  section.querySelector('.mode').classList.toggle('unavailable', disabled);
+}
+
 function renderFeeder(feeder) {
   const section = node('section', 'feeder');
   section.id = 'feeder-' + feeder.id;
@@ -110,7 +143,17 @@ function renderFeeder(feeder) {
     mode.append(option);
   }
   controls.append(mode);
-  if (feeder.preset) controls.append(node('p', 'notice', 'Set by environment variables. Preset values cannot be edited here.'));
+  if (feeder.preset) {
+    const notice = node('div', 'notice', 'Set by environment variables. Preset values cannot be edited here.');
+    if (Array.isArray(feeder.missing_env_vars) && feeder.missing_env_vars.length) {
+      const missing = node('ul', 'notice-missing');
+      for (const name of feeder.missing_env_vars) {
+        missing.append(node('li', '', `${name} is missing - add this variable to your Docker environment to enable this aggregator.`));
+      }
+      notice.append(missing);
+    }
+    controls.append(notice);
+  }
   const fields = node('div', 'fields');
   const preferredNames = new Set(feeder.fields.map(field => field.name));
   const extraNames = new Set([...(feeder.preset_vars || []), ...Object.keys(feeder.values).filter(name => feeder.values[name] !== '' && feeder.values[name] != null)]);
@@ -149,8 +192,10 @@ function renderFeeder(feeder) {
   }
   controls.append(fields);
   section.append(info, controls);
-  section.addEventListener('input', refreshActions);
-  section.addEventListener('change', refreshActions);
+  updateFeedingAvailability(section, feeder);
+  const update = () => { updateFeedingAvailability(section, feeder); refreshActions(); };
+  section.addEventListener('input', update);
+  section.addEventListener('change', update);
   return section;
 }
 
@@ -205,6 +250,7 @@ saveButton.addEventListener('click', async () => {
             input.value = submitted[id].values[input.dataset.variable];
           }
         });
+        updateFeedingAvailability(section, feeders.find(feeder => feeder.id === id));
       }
     }
     if (rejected.length) {

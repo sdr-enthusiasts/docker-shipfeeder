@@ -351,6 +351,8 @@ The easiest way to configure feeding multiple aggregators is by using the web ag
 
 Use the web page to enter credentials and select Enabled or Disabled for each aggregator. Non-empty Docker environment values take precedence over saved values and make the affected feeder's web fields read-only, so edit those values in Docker. A disabled aggregator stays disabled, and its saved values are retained. Saving changes restarts AIS-catcher to apply the configuration.
 
+When required settings are missing, a disabled aggregator cannot be enabled. For Docker-managed aggregators, the page identifies the missing variables; add them to Docker and recreate the container. An incomplete aggregator that is already enabled can still be disabled.
+
 Web settings, including credentials, are stored in `/data/aggregators.json`. This file is sensitive: protect access to the mapped `/data` volume and any backups. Keep the volume persistent to retain settings across container recreation.
 
 ### Switching from Environment Variables to Web Config
