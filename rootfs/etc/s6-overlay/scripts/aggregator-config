@@ -382,7 +382,7 @@ def make_handler(store, static_dir="/usr/share/shipfeeder"):
                 except (OSError, ValueError):
                     self.respond(500, {"error": "Unable to read configuration"})
                 return
-            files = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+            files = {"/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"), "/favicon.ico": ("favicon.ico", "image/x-icon")}
             if self.path not in files:
                 self.respond(404, {"error": "Not found"})
                 return

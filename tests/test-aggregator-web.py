@@ -688,7 +688,7 @@ class AggregatorTests(unittest.TestCase):
         fetches = re.findall(r"\bfetch\(\s*(['\"])(.*?)\1", script)
         self.assertEqual(len(fetches), len(re.findall(r"\bfetch\s*\(", script)))
         self.assertEqual(len(fetches), 2)
-        self.assertCountEqual(page.urls, ["style.css", "app.js", "./", "https://github.com/sdr-enthusiasts/docker-shipfeeder"])
+        self.assertCountEqual(page.urls, ["favicon.ico", "style.css", "app.js", "./", "https://github.com/sdr-enthusiasts/docker-shipfeeder"])
 
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(self.store, STATIC))
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -713,8 +713,11 @@ class AggregatorTests(unittest.TestCase):
                         upstream_path = resolved.path[len(prefix) - 1:]
                         connection.request("GET", upstream_path)
                         response = connection.getresponse()
-                        response.read()
+                        data = response.read()
                         self.assertEqual(response.status, 200)
+                        if target == "favicon.ico":
+                            self.assertEqual(response.getheader("Content-Type"), "image/x-icon")
+                            self.assertEqual(data, (STATIC / "favicon.ico").read_bytes())
                 api_path = urlsplit(urljoin(base, fetches[1][1])).path[len(prefix) - 1:]
                 connection.request("POST", api_path, json.dumps(self.post()), {"Content-Type": "application/json"})
                 response = connection.getresponse()
