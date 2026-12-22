@@ -1,4 +1,5 @@
-#!/bin/bash
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154
 
 aggregator_method_configured() {
     local metadata="$1" alternatives="$2" enable_var="$3"
@@ -11,7 +12,14 @@ aggregator_method_configured() {
                 break
             fi
             value="${!name:-}"
-            if [[ "$kind" == host_port ]]; then
+            if [[ "$name" == ADSB_CONNECTOR ]]; then
+                local adsb_format adsb_host adsb_port
+                IFS=, read -r adsb_format adsb_host adsb_port <<< "$value"
+                adsb_port="${adsb_port%%,*}"
+                if [[ -n "${ADSB_CONNECTOR_HOST:-}${ADSB_CONNECTOR_PORT:-}${ADSB_CONNECTOR_FORMAT:-}${ADSB_CONNECTOR_DESCRIPTION:-}" ]] || [[ "$adsb_format" != beast && "$adsb_format" != raw1090 ]] || [[ -z "$adsb_host" || ! "$adsb_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$adsb_port < 1 || 10#$adsb_port > 65535 )); then
+                    satisfied=false
+                fi
+            elif [[ "$kind" == host_port ]]; then
                 host="${value%:*}" port="${value##*:}"
                 [[ "$value" == *:* && -n "$host" && -n "$port" ]] || satisfied=false
             elif [[ "$name" == "$enable_var" || "$name" == *_SHAREDATA ]]; then

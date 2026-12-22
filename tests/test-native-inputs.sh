@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-# shellcheck disable=SC2034
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154,SC2034
 set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -89,6 +89,30 @@ if generate_adsb 'invalid,readsb,30005' '' '' >/dev/null; then
     printf 'Unexpectedly accepted ADS-B format\n' >&2
     exit 1
 fi
+
+test_adsb_legacy_state() (
+    set +u
+    eval "$json_helpers"
+    source "$repo_dir/rootfs/scripts/aggregator-state"
+    local state_file
+    state_file="$(mktemp)"
+    trap 'rm -f "$state_file"' EXIT
+    AGGREGATOR_STATE_FILE="$state_file"
+    ADSB_CONNECTOR='beast,readsb,30005,Roof ADS-B'
+    unset ADSB_CONNECTOR_HOST ADSB_CONNECTOR_PORT ADSB_CONNECTOR_FORMAT ADSB_CONNECTOR_DESCRIPTION
+    jq -n '{feeders:{adsbconnector:{enabled:false,values:{}}}}' > "$state_file"
+    aggregator_apply_state "$repo_dir/rootfs/feeders/adsbconnector.feeder"
+    additional_receiver_entries=()
+    eval "$adsb_parser"
+    [[ ${#additional_receiver_entries[@]} -eq 0 ]]
+    ADSB_CONNECTOR='beast,readsb,30005,Roof ADS-B'
+    jq -n '{feeders:{adsbconnector:{enabled:true,values:{ADSB_CONNECTOR_FORMAT:"raw1090",ADSB_CONNECTOR_HOST:"old",ADSB_CONNECTOR_PORT:"30002"}}}}' > "$state_file"
+    aggregator_apply_state "$repo_dir/rootfs/feeders/adsbconnector.feeder"
+    additional_receiver_entries=()
+    eval "$adsb_parser"
+    printf '%s\n' "${additional_receiver_entries[@]}" | jq -s -e 'length == 1 and .[0].rtltcp == {protocol:"beast",host:"readsb",port:30005} and .[0].description == "Roof ADS-B"' >/dev/null
+)
+test_adsb_legacy_state
 
 # shellcheck disable=SC2016
 sdr_parser="$(sed -n '/^# Build the primary SDR receiver/,/^if \[\[ -n "${AISCATCHER_MQTT_URL}" \]\]; then/p' "$script" | sed '$d')"

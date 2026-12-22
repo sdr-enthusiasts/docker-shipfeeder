@@ -101,21 +101,21 @@ every method so incomplete configuration adds no feed.
 
 ## Web configuration metadata
 
-Add exactly one single-line `# WEB_CONFIG: ` comment and one single-line
-`# WEB_CONFIG_ENABLED: ` comment. Replace all fictional values with verified
-service details:
+Add exactly one single-line comment beginning `# WEB_CONFIG: ` and one
+beginning `# WEB_CONFIG_ENABLED: `, including the space after each colon.
+Replace all fictional values with verified service details:
 
 ```bash
 # WEB_CONFIG: {"name":"Example AIS","url":"https://example.com/register","instructions":"Register and enter your station ID and feeder key.","fields":[{"name":"EXAMPLEAIS_STATION_ID","label":"Station ID","required":true},{"name":"EXAMPLEAIS_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"],"alternatives":""}
 # WEB_CONFIG_ENABLED: [["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"]]
 ```
 
-The `WEB_CONFIG` object must contain exactly:
+The `WEB_CONFIG` object must contain these keys:
 
 - `name`: non-empty display name.
 - `url`: an HTTP/HTTPS registration or service URL, or `""`.
 - `instructions`: concise setup instructions.
-- `fields`: objects containing only `name`, `label`, and boolean `required`.
+- `fields`: objects containing `name`, `label`, and boolean `required`.
   Names must be unique and included in `env_vars`. A field is `required` only
   when it is required for the selected web method; optional keys and alternate
   no-key methods must be represented as `required:false`.
@@ -124,6 +124,31 @@ The `WEB_CONFIG` object must contain exactly:
   ports, hosts, aliases, credentials, and opt-ins.
 - `alternatives`: concise legacy/alternate-method information. The web page does
   not display this text; keep it accurate for maintainers and API consumers.
+
+For a field with a fixed set of values, add `"type":"select"` and an `options`
+array. Each option has a non-empty `value` passed to the feeder and a non-empty
+display `label`. For example:
+
+```json
+{"name":"EXAMPLEAIS_FORMAT","label":"Format","required":true,"type":"select","options":[{"value":"beast","label":"Beast"},{"value":"raw1090","label":"Raw 1090"}]}
+```
+
+Use the feeder's accepted values, and include the variable in `env_vars` and the
+appropriate `WEB_CONFIG_ENABLED` methods. The API rejects invalid submitted
+choices for an enabled feeder without blocking valid changes to other feeders.
+Fields without `type` and `options` are text inputs.
+
+For a preferred shared feed controlled by `PREFIX_SHAREDATA`, set `enable_var`
+to that variable and include it in `env_vars` and `WEB_CONFIG_ENABLED`. The
+page's Enabled/Disabled radio buttons control sharing; do not add a duplicate
+true/false field. If shared feeding is only an alternative to the preferred web
+method, it may instead be configured through Docker environment variables, with
+`enable_var` empty. Document that alternative accurately. A `SHAREDATA` variable
+listed only in `env_vars` is not itself a dropdown or an editable web control.
+
+Optionally add `env_only` as an array of names from `env_vars` for settings that
+must not be edited on the web page. These names cannot be web fields or
+`enable_var`; Docker values are still snapshotted and restored at runtime.
 
 `WEB_CONFIG_ENABLED` is a non-empty JSON array of non-empty arrays. Each inner
 array is one complete environment method; all conditions in that array must be
@@ -134,10 +159,24 @@ variables and `enable_var`, which require `true`, `1`, `on`, `yes`, or `enabled`
 complete. Include legacy aliases and real combinations, but omit optional values
 that cannot enable feeding by themselves.
 
-Environment values automatically enable a feeder; saved web values do not.
-Explicitly saved enabled/disabled state takes precedence. Non-empty environment
-values override saved values and make those web fields read-only. Disabling
-suppresses the feeder's listed variables without deleting saved values.
+`ADSB_CONNECTOR` is a special legacy comma-separated value: it is complete only
+with a supported format, host, and valid port, and only when no individual
+`ADSB_CONNECTOR_*` settings are present. The web page displays its parsed values.
+
+A complete environment feeding method automatically enables a feeder; an
+incomplete set of environment values does not. Saved web values do not enable a
+feeder without an enabled state. Explicitly saved enabled/disabled state takes
+precedence. Non-empty environment values override saved values and make the
+feeder's web fields read-only, so those values must be edited in Docker. Every
+successful full save records effective aggregator environment values and
+enabled/disabled states, even when nothing changed. Disabling suppresses the
+built-in feed without deleting saved values, and the disabled state is preserved.
+An `env_only` value remains hidden from the form but is included in the snapshot
+and applied at runtime after Docker variables are removed. A partial failure must
+be corrected before removing the affected Docker variables. Saved aggregator
+configuration does not cover unrelated SDR or global settings. The saved
+`/data/aggregators.json` can contain credentials; protect the persistent `/data`
+volume and its backups.
 
 ## Documentation and examples
 

@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {spawnSync} = require('node:child_process');
+const {spawn, spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -25,6 +25,57 @@ function runBrowser(setup, checks) {
   assert.ok(match, 'browser produced test results');
   assert.equal(match[1], 'PASS');
 }
+
+test('unchanged snapshots require loaded feeders and survive a timed-out save', () => {
+  const setup = `
+    window.fixture = [
+      {id: 'first', name: 'First', enabled: true, fields: [{name: 'KEY', label: 'Key'}], preset: false, values: {KEY: 'saved'}},
+      {id: 'preset', name: 'Preset', enabled: false, fields: [{name: 'TOKEN', label: 'Token'}], preset: true, preset_vars: ['TOKEN'], values: {TOKEN: 'environment'}}
+    ];
+    window.loadMode = 'pending';
+    window.posts = [];
+    window.fetch = (url, options = {}) => {
+      if (options.method === 'POST') {
+        window.posts.push(JSON.parse(options.body));
+        return new Promise((resolve, reject) => { window.finishPost = resolve; window.failPost = reject; });
+      }
+      if (window.loadMode === 'pending') return new Promise((resolve, reject) => { window.failInitial = reject; });
+      if (window.loadMode === 'empty') return Promise.resolve({ok: true, json: async () => ({feeders: []})});
+      return Promise.resolve({ok: true, json: async () => ({feeders: structuredClone(window.fixture)})});
+    };
+  `;
+  const checks = `
+    (async () => {
+      const check = (condition, message) => { if (!condition) throw new Error(message); };
+      const wait = () => new Promise(resolve => setTimeout(resolve, 0));
+      const save = document.getElementById('save');
+      const discard = document.getElementById('discard');
+      check(save.disabled, 'save is disabled while initial load is pending');
+      save.click(); check(window.posts.length === 0, 'pending load cannot be saved');
+      window.failInitial(new Error('Initial load failed')); await wait();
+      check(save.disabled && window.posts.length === 0, 'failed initial load cannot be saved');
+      window.loadMode = 'empty'; await load();
+      check(save.disabled && discard.disabled, 'empty data cannot be saved');
+      window.loadMode = 'ready'; await load();
+      check(!save.disabled && discard.disabled, 'unchanged loaded configuration can be saved but not discarded');
+      save.click();
+      check(save.disabled && discard.disabled && document.getElementById('feeders').inert, 'controls are disabled during save');
+      check(JSON.stringify(window.posts[0]) === JSON.stringify({feeders: {
+        first: {enabled: true, values: {KEY: 'saved'}}, preset: {enabled: false, values: {}}
+      }}), 'unchanged save submits every feeder and omits preset values');
+      window.failPost(new Error('Request timed out')); await wait();
+      check(!save.disabled && discard.disabled && document.querySelector('#feeder-first input[data-variable="KEY"]').value === 'saved', 'timeout retains values and permits retry');
+      check(document.getElementById('status-message').textContent === 'Request timed out', 'timeout is reported');
+      save.click(); window.finishPost({ok: true, json: async () => ({applied: 1, rejected: [{id: 'first', name: 'First', missing: ['Key']}]})}); await wait();
+      check(!save.disabled && discard.disabled && document.getElementById('status-message').textContent.includes('First: Key') && !document.getElementById('status-message').textContent.includes('All aggregator values are stored'), 'unchanged rejection is reported without claiming full success');
+      save.click(); window.finishPost({ok: true, json: async () => ({applied: 2, rejected: []})}); await wait();
+      check(!save.disabled && discard.disabled && window.posts.length === 3, 'unchanged snapshot can be retried successfully');
+      check(document.getElementById('status-message').textContent === 'All aggregator values are stored. You can remove the aggregator environment variables.', 'full success confirms stored values and environment removal');
+      document.getElementById('test-results').textContent = 'PASS';
+    })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
+  `;
+  runBrowser(setup, checks);
+});
 
 test('environment presets show preferred fields and additional aliases without changing saved controls', () => {
   const setup = `
@@ -50,7 +101,7 @@ test('environment presets show preferred fields and additional aliases without c
       let preferred = field('pelyr', 'PELYR_STATION_ID');
       check(preferred.value === 'saved station' && !preferred.disabled, 'saved preferred field is editable');
       check(preferred.parentElement.textContent.includes('Station ID') && preferred.parentElement.textContent.includes('PELYR_STATION_ID'), 'preferred label includes environment name');
-      check(!field('pelyr', 'PELYR_UDP_PORT'), 'saved-only alternative is hidden');
+      check(field('pelyr', 'PELYR_UDP_PORT').value === 'saved port' && !field('pelyr', 'PELYR_UDP_PORT').disabled, 'saved-only alternative is editable');
 
       window.fixture = [
         {...window.fixture[0], preset: true, preset_vars: ['PELYR_STATION_ID', 'PELYR_UDP_PORT'],
@@ -59,7 +110,12 @@ test('environment presets show preferred fields and additional aliases without c
           fields: [{name: 'SHIPXPLORER_SHARING_KEY', label: 'Sharing key', required: true},
             {name: 'SHIPXPLORER_SERIAL_NUMBER', label: 'Serial number', required: true}],
           preset: true, preset_vars: ['SX_SHARING_KEY', 'SERIAL_NUMBER'],
-          values: {SX_SHARING_KEY: 'alias key', SERIAL_NUMBER: 'alias serial'}}
+          values: {SX_SHARING_KEY: 'alias key', SERIAL_NUMBER: 'alias serial'}},
+        {id: 'vesseltracker', name: 'VesselTracker', url: '', instructions: '', enabled: true,
+          fields: [{name: 'VESSELTRACKER_UDP_PORT', label: 'UDP port', required: true}],
+          env_only: ['VESSELTRACKER_UDP_HOST'], preset: true,
+          preset_vars: ['VESSELTRACKER_UDP_HOST', 'VESSELTRACKER_UDP_PORT'],
+          values: {VESSELTRACKER_UDP_HOST: 'custom.example', VESSELTRACKER_UDP_PORT: '1234'}}
       ];
       await load();
       preferred = field('pelyr', 'PELYR_STATION_ID');
@@ -71,17 +127,87 @@ test('environment presets show preferred fields and additional aliases without c
         check(input && input.disabled && input.value === value && input.parentElement.textContent.includes(name), name + ' preset is visible and disabled');
       }
       check(!field('pelyr', 'PELYR_UDP_HOST'), 'unset alternative is hidden');
+      check(!field('vesseltracker', 'VESSELTRACKER_UDP_HOST'), 'environment-only host is hidden');
+      check(field('vesseltracker', 'VESSELTRACKER_UDP_PORT').disabled, 'environment port remains read-only');
       document.querySelector('#feeder-pelyr input[type="radio"][value="false"]').click();
       document.getElementById('save').click();
       await new Promise(resolve => setTimeout(resolve, 0));
-      check(JSON.stringify(window.posted) === JSON.stringify({feeders: {pelyr: {enabled: false, values: {}}}}), 'enable control saves without preset values');
+      check(JSON.stringify(window.posted) === JSON.stringify({feeders: {
+        pelyr: {enabled: false, values: {}}, shipxplorer: {enabled: true, values: {}}, vesseltracker: {enabled: true, values: {}}
+      }}), 'all feeders save without preset values');
       document.getElementById('test-results').textContent = 'PASS';
     })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
   `;
   runBrowser(setup, checks);
 });
 
-test('partial saves retain rejected fields and server enabled states until discard', () => {
+test('migrated environment alternatives remain editable after environment removal', () => {
+  const setup = `
+    window.environment = true;
+    window.saved = {};
+    window.posts = [];
+    window.makeFeeders = () => [
+      {id: 'pelyr', name: 'Pelyr', enabled: true, fields: [{name: 'PELYR_STATION_ID', label: 'Station ID'}],
+        env_vars: ['PELYR_STATION_ID', 'PELYR_UDP_PORT'], preset: window.environment,
+        preset_vars: window.environment ? ['PELYR_UDP_PORT', 'EXTRA_PRESET'] : [],
+        values: window.environment ? {PELYR_UDP_PORT: '1234', EXTRA_PRESET: 'extra'} : window.saved.pelyr || {}},
+      {id: 'gangway', name: 'Gangway', enabled: true, fields: [{name: 'GANGWAY_KEY', label: 'Key'}],
+        enable_var: 'GANGWAY_ENABLED', env_only: ['GANGWAY_HOST'],
+        env_vars: ['GANGWAY_KEY', 'GANGWAY_SHAREDATA', 'GANGWAY_ENABLED', 'GANGWAY_HOST'], preset: window.environment,
+        preset_vars: window.environment ? ['GANGWAY_SHAREDATA', 'GANGWAY_ENABLED', 'GANGWAY_HOST'] : [],
+        values: window.environment ? {GANGWAY_SHAREDATA: 'yes', GANGWAY_ENABLED: 'true', GANGWAY_HOST: 'example.com'} : window.saved.gangway || {}},
+      {id: 'adsbconnector', name: 'ADSB Connector', enabled: true, fields: [{name: 'ADSB_CONNECTOR_HOST', label: 'Host'}],
+        env_vars: ['ADSB_CONNECTOR', 'ADSB_CONNECTOR_HOST'], preset: window.environment,
+        preset_vars: window.environment ? ['ADSB_CONNECTOR'] : [],
+        values: window.environment ? {ADSB_CONNECTOR: 'legacy', ADSB_CONNECTOR_HOST: 'host'} : window.saved.adsbconnector || {}}
+    ];
+    window.fetch = async (url, options = {}) => {
+      if (options.method === 'POST') {
+        window.posts.push(JSON.parse(options.body));
+        if (window.environment) window.saved = {pelyr: {PELYR_UDP_PORT: '1234'},
+          gangway: {GANGWAY_SHAREDATA: 'yes', GANGWAY_ENABLED: 'true', GANGWAY_HOST: 'example.com'},
+          adsbconnector: {ADSB_CONNECTOR: 'legacy', ADSB_CONNECTOR_HOST: 'host'}};
+        else for (const [id, draft] of Object.entries(window.posts.at(-1).feeders)) window.saved[id] = {...window.saved[id], ...draft.values};
+        return {ok: true, json: async () => ({applied: 3, rejected: []})};
+      }
+      return {ok: true, json: async () => ({feeders: window.makeFeeders()})};
+    };
+  `;
+  const checks = `
+    (async () => {
+      const check = (condition, message) => { if (!condition) throw new Error(message); };
+      const wait = () => new Promise(resolve => setTimeout(resolve, 0));
+      const field = (id, name) => document.querySelector('#feeder-' + id + ' [data-variable="' + name + '"]');
+      await load();
+      check(field('pelyr', 'EXTRA_PRESET').disabled, 'arbitrary environment preset remains visible and disabled');
+      check(field('gangway', 'GANGWAY_SHAREDATA').tagName === 'SELECT' && field('gangway', 'GANGWAY_SHAREDATA').value === 'true' && field('gangway', 'GANGWAY_SHAREDATA').disabled, 'environment boolean is represented and disabled');
+      check(!field('gangway', 'GANGWAY_ENABLED') && !field('gangway', 'GANGWAY_HOST') && !field('adsbconnector', 'ADSB_CONNECTOR'), 'enable, environment-only, and legacy raw variables are hidden');
+      document.getElementById('save').click(); await wait();
+      check(Object.values(window.posts[0].feeders).every(feeder => Object.keys(feeder.values).length === 0), 'migration snapshot omits disabled environment fields');
+      window.environment = false; await load();
+      let port = field('pelyr', 'PELYR_UDP_PORT');
+      let shared = field('gangway', 'GANGWAY_SHAREDATA');
+      check(port && !port.disabled && port.value === '1234', 'migrated port is editable');
+      check(shared && !shared.disabled && shared.tagName === 'SELECT' && shared.value === 'true', 'migrated boolean is editable and normalized');
+      check(!field('gangway', 'GANGWAY_ENABLED') && !field('gangway', 'GANGWAY_HOST') && !field('adsbconnector', 'ADSB_CONNECTOR'), 'excluded saved variables stay hidden');
+      port.value = '5678'; port.dispatchEvent(new Event('input', {bubbles: true}));
+      shared.value = 'false'; shared.dispatchEvent(new Event('change', {bubbles: true}));
+      check(!document.getElementById('discard').disabled, 'alternative edits create drafts');
+      document.getElementById('discard').click();
+      port = field('pelyr', 'PELYR_UDP_PORT'); shared = field('gangway', 'GANGWAY_SHAREDATA');
+      check(port.value === '1234' && shared.value === 'true', 'discard restores migrated values');
+      port.value = '5678'; port.dispatchEvent(new Event('input', {bubbles: true}));
+      shared.value = 'false'; shared.dispatchEvent(new Event('change', {bubbles: true}));
+      document.getElementById('save').click(); await wait();
+      check(window.posts[1].feeders.pelyr.values.PELYR_UDP_PORT === '5678' && window.posts[1].feeders.gangway.values.GANGWAY_SHAREDATA === 'false', 'snapshot includes edited alternatives');
+      check(field('pelyr', 'PELYR_UDP_PORT').value === '5678' && field('gangway', 'GANGWAY_SHAREDATA').value === 'false', 'saved alternatives remain editable after reload');
+      document.getElementById('test-results').textContent = 'PASS';
+    })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
+  `;
+  runBrowser(setup, checks);
+});
+
+test('partial saves retain rejected fields and enabled drafts until discard', () => {
   const setup = `
     const makeFeeder = (id, name, enabled) => ({id, name, enabled, url: '', instructions: '', alternatives: '',
       fields: [{name: 'KEY', label: 'Key', required: true}, {name: 'TOKEN', label: 'Token', required: true}],
@@ -125,12 +251,12 @@ test('partial saves retain rejected fields and server enabled states until disca
       check(Object.keys(window.posted.feeders).length === 3, 'all drafts were sent to the server for validation');
       check(window.urls.every(url => url === 'api/config'), 'API path remains relative to the proxy path');
       check(field('first').value === 'draft first' && field('second').value === 'draft second', 'rejected drafts retained');
-      check(enabled('first') === 'false' && enabled('second') === 'true', 'rejected enabled states reflect the server');
+      check(enabled('first') === 'true' && enabled('second') === 'false', 'rejected enabled drafts are retained');
       check(field('valid').value === 'new valid' && enabled('valid') === 'true', 'valid change is reloaded');
       check(document.getElementById('dirty-message').textContent === '2 unsaved changes', 'only rejected drafts remain dirty');
       const status = document.getElementById('status');
       const text = document.getElementById('status-message').textContent;
-      check(!status.hidden && status.classList.contains('error') && text.includes('First: Key, Token') && text.includes('Second: Station ID') && text.includes('Other valid changes were applied.'), 'partial result names each rejection and applied changes');
+      check(!status.hidden && status.classList.contains('error') && text.includes('First: Key, Token') && text.includes('Second: Station ID') && text.includes('Other valid changes were applied.') && !text.includes('All aggregator values are stored'), 'partial result names each rejection and applied changes without claiming full success');
       check(document.getElementById('status-message').getAttribute('role') === 'status', 'notice is accessible');
       const rect = status.getBoundingClientRect();
       const actions = document.querySelector('.action-bar').getBoundingClientRect();
@@ -138,12 +264,12 @@ test('partial saves retain rejected fields and server enabled states until disca
       document.getElementById('discard').click();
       check(field('first').value === 'old' && field('second').value === 'old', 'discard restores rejected fields');
       check(enabled('first') === 'false' && enabled('second') === 'true', 'discard retains server enabled states');
-      check(field('valid').value === 'new valid' && document.getElementById('save').disabled, 'discard retains applied changes and clears drafts');
+      check(field('valid').value === 'new valid' && !document.getElementById('save').disabled && document.getElementById('discard').disabled, 'discard retains applied changes and clears drafts');
       edit('first', 'corrected'); mode('first', 'true'); window.accept = true;
       document.getElementById('save').click();
       await new Promise(resolve => setTimeout(resolve, 0));
       check(field('first').value === 'corrected' && enabled('first') === 'true', 'corrected draft can be enabled and saved');
-      check(document.getElementById('save').disabled && document.getElementById('status-message').textContent === 'Changes saved.', 'successful retry clears the draft');
+      check(!document.getElementById('save').disabled && document.getElementById('discard').disabled && document.getElementById('status-message').textContent === 'All aggregator values are stored. You can remove the aggregator environment variables.', 'successful retry clears the draft and explains environment migration');
       document.getElementById('test-results').textContent = 'PASS';
     })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
   `;
@@ -159,6 +285,7 @@ test('notices handle save and reload errors, dismissal, and timer resets', () =>
     window.fetch = async (url, options = {}) => {
       if (options.method === 'POST') {
         if (window.nextPost === 'fail') return {ok: false, json: async () => ({error: 'Save failed'})};
+        if (window.nextPost === 'timeout') throw new Error('Request timed out');
         if (window.nextPost === 'reject') return {ok: true, json: async () => ({ok: true, applied: 0, rejected: [{id: 'first', name: 'First', missing: ['Key']}]})};
         return {ok: true, json: async () => ({ok: true, applied: 1, rejected: []})};
       }
@@ -187,17 +314,20 @@ test('notices handle save and reload errors, dismissal, and timer resets', () =>
       document.querySelector('#feeder-first input[value="true"]').click();
       document.getElementById('save').click(); await wait();
       check(!status.hidden && text() === 'Save failed' && input.value === 'draft', 'save error preserves draft');
+      window.nextPost = 'timeout';
+      document.getElementById('save').click(); await wait();
+      check(text() === 'Request timed out' && input.value === 'draft' && document.querySelector('#feeder-first input[type="radio"]:checked').value === 'true' && !document.getElementById('discard').disabled, 'timeout preserves edited values and enabled state');
       const firstTimer = [...window.timers.keys()][0];
       window.nextPost = 'reject'; window.failLoad = true;
       document.getElementById('save').click(); await wait();
       check(text().includes('First: Key') && text().includes('Unable to reload configuration.') && !text().includes('Other valid changes'), 'zero-applied rejection and reload failure are both reported');
-      check(document.querySelector('#feeder-first input[type="radio"]:checked').value === 'false' && input.value === 'draft', 'failed reload keeps draft with prior enabled state');
+      check(document.querySelector('#feeder-first input[type="radio"]:checked').value === 'true' && input.value === 'draft', 'failed reload keeps draft and intended enabled state');
       check(window.timers.size === 1 && !window.timers.has(firstTimer), 'new notice resets the timer');
       document.getElementById('dismiss-status').click();
       check(status.hidden && window.timers.size === 0, 'dismiss button hides notice and cancels timer');
       window.failLoad = false; window.nextPost = 'success';
       document.getElementById('save').click(); await wait();
-      check(text() === 'Changes saved.' && !status.classList.contains('error'), 'success replaces error');
+      check(text() === 'All aggregator values are stored. You can remove the aggregator environment variables.' && !status.classList.contains('error'), 'success replaces error');
       check(window.timers.size === 1, 'success has a ten-second timer');
       [...window.timers.values()][0]();
       check(status.hidden && window.timers.size === 0, 'timer dismisses notice');
@@ -235,4 +365,184 @@ test('older loads cannot overwrite newer configuration or notices', () => {
     })().catch(error => { document.getElementById('test-results').textContent = 'FAIL: ' + error.message; });
   `;
   runBrowser(setup, checks);
+});
+
+test('select fields track user choices through saves, rejection, discard, and presets', async () => {
+  const setup = `
+    const format = {name: 'FORMAT', label: 'Format', required: true, type: 'select',
+      options: [{value: 'beast', label: 'Beast'}, {value: 'raw1090', label: 'Raw 1090'}]};
+    const feeder = (id, values, preset = false) => ({id, name: id, enabled: false, url: '', instructions: '', alternatives: '',
+      fields: [format], preset, preset_vars: preset ? ['FORMAT'] : [], values});
+    window.fixture = [feeder('configured', {FORMAT: 'beast'}), feeder('blank', {}), feeder('preset', {FORMAT: 'raw1090'}, true)];
+    window.posts = [];
+    window.rejectNext = false;
+    window.fetch = async (url, options = {}) => {
+      if (options.method === 'POST') {
+        const payload = JSON.parse(options.body);
+        window.posts.push(payload);
+        if (window.rejectNext) {
+          window.rejectNext = false;
+          return {ok: true, json: async () => ({applied: 0, rejected: [{id: 'configured', name: 'configured', missing: ['Other field']}]})};
+        }
+        for (const [id, draft] of Object.entries(payload.feeders)) {
+          const index = window.fixture.findIndex(item => item.id === id);
+          window.fixture[index] = {...window.fixture[index], enabled: draft.enabled,
+            values: {...window.fixture[index].values, ...draft.values}};
+        }
+        return {ok: true, json: async () => ({applied: 1, rejected: []})};
+      }
+      return {ok: true, json: async () => ({feeders: structuredClone(window.fixture)})};
+    };
+  `;
+  const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8')
+    .replace('<script src="app.js" defer></script>', '')
+    .replace('</body>', '<script>' + setup + '</script><script>' +
+      fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8') + '</script></body>');
+  const browser = spawn(process.env.CHROMIUM_PATH || 'chromium', [
+    '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--remote-debugging-pipe', 'about:blank',
+  ], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  let sequence = 0;
+  let buffer = '';
+  const pending = new Map();
+  browser.stdio[4].on('data', chunk => {
+    buffer += chunk.toString();
+    let end;
+    while ((end = buffer.indexOf('\0')) !== -1) {
+      const message = JSON.parse(buffer.slice(0, end));
+      buffer = buffer.slice(end + 1);
+      if (!message.id || !pending.has(message.id)) continue;
+      const {resolve, reject} = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    }
+  });
+  const failPending = error => {
+    for (const {reject} of pending.values()) reject(error);
+    pending.clear();
+  };
+  browser.on('error', failPending);
+  browser.on('exit', () => failPending(new Error('Chromium exited unexpectedly')));
+  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+    const id = ++sequence;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Chromium timed out waiting for ' + method));
+    }, 10000);
+    pending.set(id, {resolve: value => { clearTimeout(timer); resolve(value); },
+      reject: error => { clearTimeout(timer); reject(error); }});
+    browser.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0');
+  });
+  try {
+    const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
+    await send('Page.navigate', {url: 'data:text/html;base64,' + Buffer.from(html).toString('base64')}, sessionId);
+    const evaluate = async expression => {
+      const result = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId);
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      return result.result.value;
+    };
+    await evaluate(`(async () => {
+      const deadline = Date.now() + 5000;
+      while (document.readyState !== 'complete' || typeof load !== 'function') {
+        if (Date.now() > deadline) throw new Error('Page did not load: ' + location.href.slice(0, 100));
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      await load();
+    })()`);
+    const state = id => evaluate(`(() => {
+      const section = document.getElementById('feeder-${id}');
+      const select = section.querySelector('select[data-variable="FORMAT"]');
+      return {value: select.value, selectedIndex: select.selectedIndex, disabled: select.disabled,
+        enabled: section.querySelector('input[type="radio"]:checked').value,
+        saveDisabled: document.getElementById('save').disabled,
+        discardDisabled: document.getElementById('discard').disabled,
+        dirty: document.getElementById('dirty-message').textContent};
+    })()`);
+    const choose = async (id, key) => {
+      await evaluate(`document.querySelector('#feeder-${id} select').focus()`);
+      const keyCode = key === 'Home' ? 36 : 35;
+      await send('Input.dispatchKeyEvent', {type: 'keyDown', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
+      await send('Input.dispatchKeyEvent', {type: 'keyUp', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
+    };
+    const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const save = async () => {
+      await click('#save');
+      await evaluate(`new Promise(resolve => {
+        const poll = () => document.getElementById('feeders').inert ? setTimeout(poll, 0) : resolve();
+        poll();
+      })`);
+    };
+    const lastPost = () => evaluate('window.posts[window.posts.length - 1]');
+    const assertPost = async (id, expected) => {
+      const payload = await lastPost();
+      assert.deepEqual(Object.keys(payload.feeders), ['configured', 'blank', 'preset']);
+      assert.deepEqual(payload.feeders[id], expected);
+      assert.deepEqual(payload.feeders.preset.values, {}, 'preset values are never submitted');
+    };
+
+    assert.deepEqual(await state('configured'), {value: 'beast', selectedIndex: 0, disabled: false, enabled: 'false',
+      saveDisabled: false, discardDisabled: true, dirty: 'No unsaved changes'});
+    assert.equal((await state('blank')).selectedIndex, -1, 'unconfigured select starts without a choice');
+    assert.equal((await state('blank')).value, '', 'unconfigured select remains blank');
+    assert.equal((await state('preset')).value, 'raw1090');
+    assert.equal((await state('preset')).disabled, true, 'environment preset cannot be edited');
+    await evaluate('document.activeElement.blur()');
+    await choose('preset', 'Home');
+    assert.equal((await state('preset')).value, 'raw1090', 'keyboard input cannot change the preset');
+    assert.equal((await state('preset')).discardDisabled, true, 'preset interaction does not create a draft');
+
+    await choose('configured', 'End');
+    assert.equal((await state('configured')).value, 'raw1090');
+    assert.equal((await state('configured')).saveDisabled, false, 'selection enables save');
+    assert.equal((await state('configured')).discardDisabled, false);
+    await choose('configured', 'Home');
+    assert.equal((await state('configured')).discardDisabled, true, 'returning to the baseline clears the change');
+    await choose('configured', 'End');
+    await click('#discard');
+    assert.equal((await state('configured')).value, 'beast', 'discard restores the original choice');
+    assert.equal((await state('configured')).discardDisabled, true);
+
+    await choose('configured', 'End');
+    await save();
+    await assertPost('configured', {enabled: false, values: {FORMAT: 'raw1090'}});
+    assert.equal((await state('configured')).value, 'raw1090', 'saved choice survives reload');
+    assert.equal((await state('configured')).discardDisabled, true);
+
+    await choose('configured', 'Home');
+    await click('#feeder-configured input[type="radio"][value="true"]');
+    await evaluate('window.rejectNext = true');
+    await save();
+    await assertPost('configured', {enabled: true, values: {FORMAT: 'beast'}});
+    assert.equal((await state('configured')).value, 'beast', 'rejected select draft is restored after reload');
+    assert.equal((await state('configured')).enabled, 'true', 'rejected enabled draft is retained');
+    assert.equal((await state('configured')).saveDisabled, false, 'rejected choice remains dirty');
+    await click('#discard');
+    assert.equal((await state('configured')).value, 'raw1090', 'discard restores the server choice after rejection');
+    assert.equal((await state('configured')).discardDisabled, true);
+
+    await click('#feeder-preset input[type="radio"][value="true"]');
+    await save();
+    await assertPost('preset', {enabled: true, values: {}});
+    assert.equal((await state('preset')).value, 'raw1090');
+    assert.equal((await state('preset')).disabled, true);
+
+    await click('#feeder-blank input[type="radio"][value="true"]');
+    await save();
+    await assertPost('blank', {enabled: true, values: {FORMAT: ''}});
+    assert.equal((await state('blank')).selectedIndex, -1, 'saving another setting keeps the select unconfigured');
+    await choose('blank', 'End');
+    assert.equal((await state('blank')).value, 'raw1090', 'user can select an initially blank field');
+    assert.equal((await state('blank')).saveDisabled, false);
+    await click('#discard');
+    assert.equal((await state('blank')).selectedIndex, -1, 'discard returns to the unconfigured state');
+    await choose('blank', 'End');
+    await save();
+    await assertPost('blank', {enabled: true, values: {FORMAT: 'raw1090'}});
+    assert.equal((await state('blank')).value, 'raw1090', 'new choice survives reload');
+    assert.equal((await state('blank')).discardDisabled, true);
+  } finally {
+    browser.kill();
+  }
 });

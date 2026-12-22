@@ -34,7 +34,7 @@ def parse_json(data):
 
 
 def valid_metadata(metadata):
-    if not isinstance(metadata, dict) or set(metadata) != METADATA_KEYS:
+    if not isinstance(metadata, dict) or not METADATA_KEYS.issubset(metadata) or set(metadata) - METADATA_KEYS - {"env_only"}:
         return False
     if any(not isinstance(metadata[key], str) or len(metadata[key]) > MAX_VALUE for key in ("name", "url", "instructions", "enable_var", "alternatives")):
         return False
@@ -44,7 +44,10 @@ def valid_metadata(metadata):
     fields = metadata["fields"]
     if not isinstance(variables, list) or not all(isinstance(item, str) and ENV_NAME.fullmatch(item) for item in variables) or len(set(variables)) != len(variables):
         return False
-    if metadata["enable_var"] and metadata["enable_var"] not in variables:
+    env_only = metadata.get("env_only", [])
+    if not isinstance(env_only, list) or not all(isinstance(item, str) and item in variables for item in env_only) or len(set(env_only)) != len(env_only):
+        return False
+    if metadata["enable_var"] and (metadata["enable_var"] not in variables or metadata["enable_var"] in env_only):
         return False
     alternatives = metadata["env_enabled"]
     if not isinstance(alternatives, list) or not alternatives:
@@ -64,7 +67,7 @@ def valid_metadata(metadata):
     for field in fields:
         if not isinstance(field, dict) or not set(field).issubset({"name", "label", "required", "type", "options"}) or not {"name", "label", "required"}.issubset(field):
             return False
-        if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names:
+        if not isinstance(field["name"], str) or field["name"] not in variables or field["name"] in names or field["name"] in env_only:
             return False
         if not isinstance(field["label"], str) or len(field["label"]) > MAX_VALUE or type(field["required"]) is not bool:
             return False
@@ -122,11 +125,36 @@ def method_configured(metadata, values):
             host, separator, port = values.get(condition["host_port"], "").rpartition(":")
             return bool(host and separator and port)
         value = values.get(condition, "")
+        if condition == "ADSB_CONNECTOR":
+            if any(values.get("ADSB_CONNECTOR_" + suffix) for suffix in ("HOST", "PORT", "FORMAT", "DESCRIPTION")):
+                return False
+            parts = value.split(",")
+            return len(parts) >= 3 and parts[0] in ("beast", "raw1090") and bool(parts[1]) and 1 <= len(parts[2]) <= 5 and parts[2].isascii() and parts[2].isdigit() and 1 <= int(parts[2]) <= 65535
         if condition == metadata["enable_var"] or condition.endswith("_SHAREDATA"):
             return value.strip().lower() in ("true", "1", "on", "yes", "enabled")
         return bool(value)
 
     return any(all(satisfied(condition) for condition in alternative) for alternative in metadata["env_enabled"])
+
+
+def environment_values(metadata, environ):
+    values = {key: environ[key] for key in metadata["env_vars"] if environ.get(key)}
+    if any(not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value for value in values.values()):
+        raise ValueError("Invalid environment value")
+    return values
+
+
+def effective_values(feeder_id, metadata, saved, environment):
+    if method_configured(metadata, environment):
+        return dict(environment)
+    values = {key: value for key, value in saved.items() if key in metadata["env_vars"]}
+    if feeder_id == "shipxplorer":
+        for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):
+            if any(key in environment for key in aliases):
+                for key in aliases:
+                    values.pop(key, None)
+    values.update(environment)
+    return values
 
 
 class ConfigStore:
@@ -140,6 +168,14 @@ class ConfigStore:
         self.environ = os.environ if environ is None else environ
         self.restart = restart if restart is not None else self.restart_aiscatcher
         self.lock = threading.RLock()
+        if self.state_path.exists():
+            try:
+                state = self.read_state()
+            except (ValueError, RecursionError):
+                pass
+            else:
+                if self.refresh_managed_by_env(state):
+                    self.write_state(state, mode=self.state_path.stat().st_mode & 0o7777)
 
     @staticmethod
     def restart_aiscatcher():
@@ -161,11 +197,21 @@ class ConfigStore:
         if not isinstance(state, dict) or set(state) != {"feeders"} or not isinstance(state["feeders"], dict):
             raise ValueError("Invalid saved configuration")
         for feeder_id, entry in state["feeders"].items():
-            if not isinstance(feeder_id, str) or not isinstance(entry, dict) or set(entry) != {"enabled", "values"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict):
+            if not isinstance(feeder_id, str) or not isinstance(entry, dict) or not {"enabled", "values"}.issubset(entry) or set(entry) - {"enabled", "values", "managed_by_env"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict) or ("managed_by_env" in entry and type(entry["managed_by_env"]) is not bool):
                 raise ValueError("Invalid saved configuration")
             if any(not isinstance(key, str) or not isinstance(value, str) for key, value in entry["values"].items()):
                 raise ValueError("Invalid saved configuration")
         return state
+
+    def refresh_managed_by_env(self, state):
+        changed = False
+        for feeder_id, entry in state["feeders"].items():
+            if feeder_id in self.feeders:
+                managed = bool(environment_values(self.feeders[feeder_id], self.environ))
+                if entry.get("managed_by_env") is not managed:
+                    entry["managed_by_env"] = managed
+                    changed = True
+        return changed
 
     def get_config(self):
         with self.lock:
@@ -173,11 +219,15 @@ class ConfigStore:
             result = []
             for feeder_id, metadata in self.feeders.items():
                 entry = state.get(feeder_id, {})
-                values = {key: value for key, value in entry.get("values", {}).items() if key in metadata["env_vars"]}
-                preset_vars = [key for key in metadata["env_vars"] if self.environ.get(key)]
-                for key in preset_vars:
-                    values[key] = self.environ[key]
-                enabled = entry.get("enabled", method_configured(metadata, self.environ))
+                environment = environment_values(metadata, self.environ)
+                values = effective_values(feeder_id, metadata, entry.get("values", {}), environment)
+                values = {key: value for key, value in values.items() if key not in metadata.get("env_only", []) or key in environment}
+                preset_vars = list(environment)
+                if feeder_id == "adsbconnector" and values.get("ADSB_CONNECTOR") and not any(values.get("ADSB_CONNECTOR_" + suffix) for suffix in ("HOST", "PORT", "FORMAT", "DESCRIPTION")):
+                    parts = values["ADSB_CONNECTOR"].split(",")
+                    for suffix, value in zip(("FORMAT", "HOST", "PORT", "DESCRIPTION"), parts):
+                        values["ADSB_CONNECTOR_" + suffix] = value
+                enabled = entry.get("enabled", method_configured(metadata, environment))
                 result.append({"id": feeder_id, **metadata, "enabled": enabled, "values": values, "preset": bool(preset_vars), "preset_vars": preset_vars})
             return {"feeders": result, "version": self.version}
 
@@ -188,26 +238,43 @@ class ConfigStore:
             if feeder_id not in self.feeders or not isinstance(entry, dict) or set(entry) != {"enabled", "values"} or type(entry["enabled"]) is not bool or not isinstance(entry["values"], dict):
                 raise ValueError("Invalid feeder configuration")
             for key, value in entry["values"].items():
-                if key not in self.feeders[feeder_id]["env_vars"] or not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value:
+                if key not in self.feeders[feeder_id]["env_vars"] or key in self.feeders[feeder_id].get("env_only", []) or not isinstance(value, str) or len(value) > MAX_VALUE or "\x00" in value:
                     raise ValueError("Invalid feeder value")
         with self.lock:
             state = self.read_state()
             rejected = []
             applied = 0
-            for feeder_id, entry in payload["feeders"].items():
+            snapshotted = 0
+            requested = payload["feeders"]
+            omitted = [feeder_id for feeder_id in self.feeders if feeder_id not in requested]
+            for feeder_id in list(requested) + omitted:
+                if feeder_id not in requested and requested and not applied:
+                    continue
                 metadata = self.feeders[feeder_id]
-                values = state["feeders"].get(feeder_id, {}).get("values", {}).copy()
-                environment = {key: self.environ[key] for key in metadata["env_vars"] if self.environ.get(key)}
-                environment_complete = method_configured(metadata, {key: value if value.strip() else "" for key, value in environment.items()})
+                environment = environment_values(metadata, self.environ)
+                environment_complete = method_configured(metadata, environment)
+                previous = state["feeders"].get(feeder_id, {})
+                entry = requested.get(feeder_id, {"enabled": previous.get("enabled", environment_complete), "values": {}})
+                values = effective_values(feeder_id, metadata, previous.get("values", {}), environment)
                 if not environment:
+                    invalid_choices = [
+                        field for field in metadata["fields"]
+                        if field.get("type") == "select"
+                        and entry["values"].get(field["name"], "")
+                        and entry["values"][field["name"]] not in {option["value"] for option in field["options"]}
+                    ]
+                    if invalid_choices and entry["enabled"]:
+                        rejected.append({"id": feeder_id, "name": metadata["name"], "missing": [field["label"] + " (invalid selection)" for field in invalid_choices]})
+                        continue
+                    invalid_names = {field["name"] for field in invalid_choices}
                     for key, value in entry["values"].items():
-                        if entry["enabled"] or value or not values.get(key):
+                        if key not in invalid_names and (entry["enabled"] or value or not values.get(key)):
                             values[key] = value
                 if entry["enabled"] and not environment_complete:
                     effective = {} if method_configured(metadata, environment) else {key: value for key, value in values.items() if key != metadata["enable_var"]}
                     if feeder_id == "shipxplorer":
                         for aliases in (("SHARING_KEY", "SX_SHARING_KEY", "SHIPXPLORER_SHARING_KEY"), ("SERIAL_NUMBER", "SX_SERIAL_NUMBER", "SHIPXPLORER_SERIAL_NUMBER")):
-                            if any(self.environ.get(key) for key in aliases):
+                            if any(key in environment for key in aliases):
                                 for key in aliases:
                                     effective.pop(key, None)
                     effective.update(environment)
@@ -229,8 +296,12 @@ class ConfigStore:
                         rejected.append({"id": feeder_id, "name": metadata["name"], "missing": [field["label"] for field in missing]})
                         continue
                 state["feeders"][feeder_id] = {"enabled": entry["enabled"], "values": values}
-                applied += 1
-            if applied:
+                if feeder_id in requested:
+                    applied += 1
+                else:
+                    snapshotted += 1
+            if applied or snapshotted:
+                self.refresh_managed_by_env(state)
                 self.write_state(state)
                 try:
                     self.restart()
@@ -238,12 +309,12 @@ class ConfigStore:
                     raise RestartError from error
             return {"rejected": rejected, "applied": applied}
 
-    def write_state(self, state):
+    def write_state(self, state, mode=0o600):
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix=".aggregators-", dir=self.state_path.parent)
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as state_file:
-                os.fchmod(state_file.fileno(), 0o600)
+                os.fchmod(state_file.fileno(), mode)
                 json.dump(state, state_file, ensure_ascii=False, indent=2)
                 state_file.write("\n")
                 state_file.flush()

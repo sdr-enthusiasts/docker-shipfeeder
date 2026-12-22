@@ -1,5 +1,5 @@
-#!/bin/bash
-# shellcheck shell=bash disable=SC2015
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154,SC2015
 
 #---------------------------------------------------------------------------------------------
 # Copyright (C) 2022-2023, Ramon F. Kolb (kx1t)

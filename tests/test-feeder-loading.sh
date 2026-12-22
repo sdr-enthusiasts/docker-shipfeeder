@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-# shellcheck disable=SC2034,SC2016
+#!/command/with-contenv bash
+# shellcheck shell=bash disable=SC1090,SC1091,SC2154,SC2034,SC2016
 set -eo pipefail
 
 if [[ -z "${FEEDER_TEST_CLEAN:-}" ]]; then

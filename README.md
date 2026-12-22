@@ -349,7 +349,7 @@ The easiest way to configure feeding multiple aggregators is by using the web ag
 
 **Security:** The interface is unauthenticated, and anyone who can reach it can view or change aggregator settings and credentials. Do not expose the configuration page to the internet!
 
-Use the web page to enter credentials and select Enabled or Disabled for each aggregator. For an enabled aggregator, non-empty environment variables take precedence over values saved in the web interface. Saving changes restarts AIS-catcher to apply the configuration.
+Use the web page to enter credentials and select Enabled or Disabled for each aggregator. Non-empty Docker environment values take precedence over saved values and make the affected feeder's web fields read-only, so edit those values in Docker. A disabled aggregator stays disabled, and its saved values are retained. Saving changes restarts AIS-catcher to apply the configuration.
 
 Web settings, including credentials, are stored in `/data/aggregators.json`. This file is sensitive: protect access to the mapped `/data` volume and any backups. Keep the volume persistent to retain settings across container recreation.
 
@@ -365,6 +365,10 @@ If you have an existing setup using docker environment variables and you want to
 If you ever need to roll back to using environment variables, uncomment the corresponding parameters in `docker-compose.yml` and restart the container. Note that any changes you made in the web interface will be lost!
 
 If you need to back up your web config settings, you can do so by copying the file `.../data/aggregators.json` to a safe location. 
+
+Each saved aggregator has a `managed_by_env` boolean. It is `true` when any non-empty Docker environment variable belonging to that aggregator is present, even if the aggregator is disabled or its configuration is incomplete. The flag is refreshed on configuration service startup and on save; it is informational and does not determine precedence or enablement.
+
+Every successful full save records the effective aggregator settings and enabled/disabled states, including Docker environment values, even when nothing was changed on the page. After a successful save, aggregator environment variables can be removed from Compose and the container recreated; verify feeding afterward. Docker values still take precedence and keep the affected fields read-only while present. This does not migrate unrelated SDR or global settings. If any aggregator is rejected or saving fails, do not remove its environment variables until it has been saved successfully.
 
 ### Output Filtering
 
@@ -441,7 +445,6 @@ For services that do not need any UDP ports or credentials, you can simply set `
 - if `SERVICE_SHAREDATA` is set to `true` and `SERVICE_UDP_PORT` is not defined --> use the default UDP port to feed `SERVICE`
 - if `SERVICE_TCP_PORT` is defined --> use this TCP port in addition to any UDP port (or `SHAREDATA` setting). Warning - this may cause duplicate feeding to the aggregator
 
-We decided to allow parallel feeding to UDP and TCP ports because some aggregators have asked our users to do this temporarily for testing. However, the user should take caution not to feed duplicate data to any aggregator unless the aggregator specifically requested this for testing purposes.
 
 ### Exchanging data with `aiscatcher.org`
 
