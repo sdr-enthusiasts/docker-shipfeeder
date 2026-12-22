@@ -17,7 +17,7 @@ from unittest import mock
 from urllib.parse import urljoin, urlsplit
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "rootfs/usr/local/bin/aggregator-config"
+SCRIPT = Path(__file__).resolve().parents[1] / "rootfs/etc/s6-overlay/scripts/aggregator-config"
 STATIC = Path(__file__).resolve().parents[1] / "rootfs/usr/share/shipfeeder"
 FEEDERS = Path(__file__).resolve().parents[1] / "rootfs/feeders"
 loader = importlib.machinery.SourceFileLoader("aggregator_config", str(SCRIPT))
@@ -66,7 +66,7 @@ class AggregatorTests(unittest.TestCase):
     def runtime_values(self, feeder_id, environment=None):
         script = 'source "$1"; chk_enabled() { case "${1,,}" in true|1|on|yes|enabled) return 0;; *) return 1;; esac; }; aggregator_apply_state "$2"; export TEST_DISABLED="$aggregator_disabled"; env -0'
         environment = {"PATH": os.environ["PATH"], "AGGREGATOR_STATE_FILE": str(self.state), **(environment or {})}
-        output = subprocess.run(["bash", "-c", script, "test", str(SCRIPT.parents[3] / "scripts/aggregator-state"), str(FEEDERS / (feeder_id + ".feeder"))], env=environment, check=True, stdout=subprocess.PIPE).stdout
+        output = subprocess.run(["bash", "-c", script, "test", str(FEEDERS.parent / "scripts/aggregator-state"), str(FEEDERS / (feeder_id + ".feeder"))], env=environment, check=True, stdout=subprocess.PIPE).stdout
         return dict(item.split("=", 1) for item in output.decode().split("\0") if item)
 
     def test_discovery_sorted_and_invalid_metadata(self):

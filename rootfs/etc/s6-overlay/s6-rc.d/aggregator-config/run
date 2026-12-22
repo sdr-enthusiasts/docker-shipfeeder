@@ -1,2 +1,2 @@
 #!/command/with-contenv sh
-exec /usr/local/bin/aggregator-config
+exec /etc/s6-overlay/scripts/aggregator-config
