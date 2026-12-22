@@ -18,6 +18,7 @@
     - [GPSD](#gpsd)
   - [Feeding AIS Aggregator Services](#feeding-ais-aggregator-services)
     - [Web Configuration](#web-configuration)
+    - [Switching from Environment Variables to Web Config](#switching-from-environment-variables-to-web-config)
     - [Output Filtering](#output-filtering)
     - [Easy sharing with other services](#easy-sharing-with-other-services)
     - [Exchanging data with `aiscatcher.org`](#exchanging-data-with-aiscatcherorg)
@@ -351,6 +352,19 @@ The easiest way to configure feeding multiple aggregators is by using the web ag
 Use the web page to enter credentials and select Enabled or Disabled for each aggregator. For an enabled aggregator, non-empty environment variables take precedence over values saved in the web interface. Saving changes restarts AIS-catcher to apply the configuration.
 
 Web settings, including credentials, are stored in `/data/aggregators.json`. This file is sensitive: protect access to the mapped `/data` volume and any backups. Keep the volume persistent to retain settings across container recreation.
+
+### Switching from Environment Variables to Web Config
+
+If you have an existing setup using docker environment variables and you want to switch over to using the web config page to manage the aggregators you feed, then follow this sequence:
+
+1. Open the web config page and press "Save changes". This will write your current configuration to disk.
+2. Edit your `docker-compose.yml` file and comment out all parameters related to the aggregators. Don't erase them in case you ever want to go back to using environment variables.Note: **only** comment out the parameters related to the aggregators. Leave all other parameters as they are.
+3. Restart the shipfeeder container.
+4. Reload the web configuration page. Now, all the feeder passengers should still be there and can be edited.
+
+If you ever need to roll back to using environment variables, uncomment the corresponding parameters in `docker-compose.yml` and restart the container. Note that any changes you made in the web interface will be lost!
+
+If you need to back up your web config settings, you can do so by copying the file `.../data/aggregators.json` to a safe location. 
 
 ### Output Filtering
 
