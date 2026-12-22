@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"AIS Commons","url":"https://aiscommons.org/register","instructions":"Register a station and enter its assigned UDP port.","fields":[{"name":"AISCOMMONS_UDP_PORT","label":"Station UDP port","required":true}],"enable_var":"","env_vars":["AISCOMMONS_UDP_PORT","AISCOMMONS_UDP_HOST","AISCOMMONS_SHAREDATA"],"alternatives":"Set AISCOMMONS_SHAREDATA=true for the open UDP port without an account or data access. AISCOMMONS_UDP_HOST overrides the host; AISCOMMONS_UDP_PORT takes precedence over the open port."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

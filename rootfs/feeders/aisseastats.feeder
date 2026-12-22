@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"AISSeaStats","url":"https://github.com/Crchlnn/AISSeaStats/","instructions":"Use the feeder key from your AISSeaStats installation and set the shared STATION_NAME. If AISSeaStats is on the same Docker network, your can leave AISSEASTATS_URL empty. Otherwise set it to the URL of AISSeaStats, for example http://ais-app-1:8080.","fields":[{"name":"AISSEASTATS_FEEDER_KEY","label":"Feeder key","required":true},{"name":"AISSEASTATS_URL","label":"AISSeaStats URL","required":false}],"enable_var":"","env_vars":["AISSEASTATS_FEEDER_KEY","AISSEASTATS_URL"],"alternatives":""}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

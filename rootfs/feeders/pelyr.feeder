@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"Pelyr","url":"https://dashboard.pelyr.com/","instructions":"Register your station and enter its station ID and feeder key, or use an assigned UDP port.","fields":[{"name":"PELYR_STATION_ID","label":"Station ID","required":true},{"name":"PELYR_FEEDER_KEY","label":"Feeder key","required":false}],"enable_var":"","env_vars":["PELYR_STATION_ID","PELYR_FEEDER_KEY","PELYR_UDP_PORT","PELYR_UDP_HOST"],"alternatives":"Use the assigned PELYR_UDP_PORT for UDP instead; PELYR_UDP_HOST overrides the UDP host. HTTPS takes precedence when both credentials are set."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

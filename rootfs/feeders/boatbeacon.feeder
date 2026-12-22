@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"BoatBeacon","url":"https://pocketmariner.com/ais-ship-tracking/cover-your-area/set-up-and-ais-shore-station/","instructions":"Share on the open UDP port without a key or assigned port.","fields":[],"enable_var":"BOATBEACON_SHAREDATA","env_vars":["BOATBEACON_SHAREDATA","BOATBEACON_UDP_PORT","BOATBEACON_UDP_HOST","BOATBEACON_TCP_PORT","BOATBEACON_TCP_HOST"],"alternatives":"Use an assigned BOATBEACON_UDP_PORT or BOATBEACON_TCP_PORT instead. BOATBEACON_UDP_HOST and BOATBEACON_TCP_HOST override hosts. UDP takes precedence over TCP and then the open port."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

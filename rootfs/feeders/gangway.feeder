@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"Gangway AIS","url":"https://gangwayais.com/ais/feed/","instructions":"Register your station and enter its feeder key, or use a UDP port.","fields":[{"name":"GANGWAY_FEEDER_KEY","label":"Feeder key","required":false},{"name":"GANGWAY_UDP_PORT","label":"UDP port","required":false}],"enable_var":"","env_vars":["GANGWAY_FEEDER_KEY","GANGWAY_UDP_PORT","GANGWAY_UDP_HOST","GANGWAY_SHAREDATA"],"alternatives":"Use GANGWAY_UDP_PORT for dedicated UDP or GANGWAY_SHAREDATA for the legacy shared feed. GANGWAY_UDP_HOST overrides the dedicated UDP and HTTPS host. HTTPS takes precedence over dedicated UDP when both are configured."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

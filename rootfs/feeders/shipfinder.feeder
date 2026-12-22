@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"ShipFinder","url":"https://shipfinder.co/about/coverage/","instructions":"Enable sharing on the open UDP port.","fields":[],"enable_var":"SHIPFINDER_SHAREDATA","env_vars":["SHIPFINDER_SHAREDATA","SHIPFINDER_UDP_PORT","SHIPFINDER_UDP_HOST","SHIPFINDER_TCP_PORT","SHIPFINDER_TCP_HOST"],"alternatives":"Set SHIPFINDER_UDP_PORT for a dedicated UDP port or SHIPFINDER_TCP_PORT for TCP. SHIPFINDER_UDP_HOST and SHIPFINDER_TCP_HOST override hosts. A UDP port overrides the shared UDP port; TCP can feed alongside UDP."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

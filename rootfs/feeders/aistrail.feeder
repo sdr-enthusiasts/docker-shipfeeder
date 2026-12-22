@@ -1,3 +1,16 @@
+# Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, either version 3 of the License, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+# or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along with this program.
+# If not, see <https://www.gnu.org/licenses/>.
 # WEB_CONFIG: {"name":"AIS Trail","url":"https://app.aistrail.com/stations/new","instructions":"Register your station without an account and enter its station key.","fields":[{"name":"AISTRAIL_FEEDER_KEY","label":"Station key","required":false}],"enable_var":"","env_vars":["AISTRAIL_FEEDER_KEY","AISTRAIL_UDP_PORT","AISTRAIL_UDP_HOST"],"alternatives":"Use the assigned AISTRAIL_UDP_PORT for UDP instead; AISTRAIL_UDP_HOST overrides the UDP host. Setting both the key and port sends duplicate feeds."}
 # FEEDER_WEBSITE: Friendly service name shown in connection metadata.
 # FEEDER_LINK: Public service website shown in connection metadata.

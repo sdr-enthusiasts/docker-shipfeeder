@@ -364,7 +364,7 @@ If you have an existing setup using docker environment variables and you want to
 
 If you ever need to roll back to using environment variables, uncomment the corresponding parameters in `docker-compose.yml` and restart the container. Note that any changes you made in the web interface will be lost!
 
-If you need to back up your web config settings, you can do so by copying the file `.../data/aggregators.json` to a safe location. 
+If you need to back up your web config settings, you can do so by copying the file `.../data/aggregators.json` to a safe location.
 
 ### Output Filtering
 
@@ -440,7 +440,6 @@ For services that do not need any UDP ports or credentials, you can simply set `
 - if `SERVICE_UDP_PORT` is defined --> use this UDP port regardless of the value of `SERVICE_SHAREDATA`
 - if `SERVICE_SHAREDATA` is set to `true` and `SERVICE_UDP_PORT` is not defined --> use the default UDP port to feed `SERVICE`
 - if `SERVICE_TCP_PORT` is defined --> use this TCP port in addition to any UDP port (or `SHAREDATA` setting). Warning - this may cause duplicate feeding to the aggregator
-
 
 ### Exchanging data with `aiscatcher.org`
 
@@ -714,7 +713,7 @@ This effort wouldn't exist without much help and advice of the following individ
 
 ## License
 
-Copyright (C) 2022-2025, Ramon F. Kolb (kx1t)
+Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
