@@ -19,7 +19,7 @@
 # FEEDER_METADATA_HOSTS: Hosts used only to label generic feeds; no feed is enabled.
 # WEB_CONFIG_ENABLED: [["RADARVIRTUEL_STATION_ID"],["RADARVIRTUEL_FEEDER_KEY"]]
 FEEDER_WEBSITE='RadarVirtuel'
-FEEDER_LINK='https://radarvirtuel.com/${RADARVIRTUEL_STATION_ID:+station/}${RADARVIRTUEL_STATION_ID}'
+FEEDER_LINK="https://radarvirtuel.com/${RADARVIRTUEL_STATION_ID:+station/}${RADARVIRTUEL_STATION_ID}"
 FEEDER_HTML_HOST='ais.adsbnetwork.com'
 FEEDER_METADATA_HOSTS="$FEEDER_HTML_HOST"
 FEEDER_HTML_URL="http://${FEEDER_HTML_HOST}:3002/ingester/insert/lourd"
