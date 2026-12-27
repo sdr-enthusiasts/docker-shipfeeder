@@ -1,5 +1,5 @@
 #!/command/with-contenv bash
-# shellcheck shell=bash disable=SC1090,SC1091
+# shellcheck shell=bash disable=SC1090,SC1091,SC2016
 # Copyright (C) 2022-2026, Ramon F. Kolb (kx1t)
 #
 # This program is free software: you can redistribute it and/or modify it
