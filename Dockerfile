@@ -65,7 +65,12 @@ RUN set -x && \
     # SX_PACKAGES+=(aiscatcher:armhf) && \
     #
     TEMP_PACKAGES+=(gnupg) && \
-    if [ "${TARGETARCH:0:3}" != "arm" ]; then KEPT_PACKAGES+=(qemu-user-static); fi && \
+    # sxfeeder is published for armhf only, so every target except linux/arm/v7
+    # runs it through qemu-arm-static and must keep the emulator in the image.
+    # Test TARGETPLATFORM, as the :armhf multiarch block below does: a prefix
+    # test on TARGETARCH matches "arm64" as well and left arm64 with no
+    # emulator and an armhf binary it cannot execute.
+    if [ "$TARGETPLATFORM" != "linux/arm/v7" ]; then KEPT_PACKAGES+=(qemu-user-static); fi && \
     #
     #KEPT_PACKAGES+=(librtlsdr0) && \
     KEPT_PACKAGES+=(libairspy0) && \
@@ -147,7 +152,7 @@ RUN set -x && \
     dpkg --fsys-tarfile sxfeeder*.deb | tar -C /tmp/sxfeeder -x && \
     cp /tmp/sxfeeder/usr/bin/sxfeeder /usr/bin/sxfeeder && \
     # work around qemu providing its own /proc/cpuinfo which causes an issue with sxfeeder not finding the serial
-    if [ "${TARGETARCH:0:3}" != "arm" ]; then sed -i -e 's#/proc/cpuinfo#/proc_cpuinfo#' /usr/bin/sxfeeder; fi && \
+    if [ "$TARGETPLATFORM" != "linux/arm/v7" ]; then sed -i -e 's#/proc/cpuinfo#/proc_cpuinfo#' /usr/bin/sxfeeder; fi && \
     # qemu 11 (forky) made qemu-user-static transitional: qemu-user ships the static
     # binary as qemu-arm. Keep the qemu-arm-static name the runtime scripts call.
     if [ ! -e /usr/bin/qemu-arm-static ] && [ -e /usr/bin/qemu-arm ]; then ln -s qemu-arm /usr/bin/qemu-arm-static; fi && \
