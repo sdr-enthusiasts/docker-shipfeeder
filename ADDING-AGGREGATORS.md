@@ -101,9 +101,16 @@ every method so incomplete configuration adds no feed.
 
 ## Web configuration metadata
 
+<!-- The trailing space inside the two code spans below is deliberate: it is
+     part of the comment prefix the parser looks for. MD038 flags a space at
+     the edge of a code span, so it is disabled for this paragraph. -->
+<!-- markdownlint-disable MD038 -->
+
 Add exactly one single-line comment beginning `# WEB_CONFIG: ` and one
 beginning `# WEB_CONFIG_ENABLED: `, including the space after each colon.
 Replace all fictional values with verified service details:
+
+<!-- markdownlint-enable MD038 -->
 
 ```bash
 # WEB_CONFIG: {"name":"Example AIS","url":"https://example.com/register","instructions":"Register and enter your station ID and feeder key.","fields":[{"name":"EXAMPLEAIS_STATION_ID","label":"Station ID","required":true},{"name":"EXAMPLEAIS_FEEDER_KEY","label":"Feeder key","required":true}],"enable_var":"","env_vars":["EXAMPLEAIS_STATION_ID","EXAMPLEAIS_FEEDER_KEY"],"alternatives":""}
