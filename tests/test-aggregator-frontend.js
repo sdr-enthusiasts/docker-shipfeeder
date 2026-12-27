@@ -13,35 +13,60 @@ or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
 You should have received a copy of the GNU General Public License along with this program.
 If not, see <https://www.gnu.org/licenses/>.
 */
-'use strict';
+"use strict";
 
-const assert = require('node:assert/strict');
-const {spawn, spawnSync} = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-const test = require('node:test');
+const assert = require("node:assert/strict");
+const { spawn, spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
 
-const staticDir = path.join(__dirname, '../rootfs/usr/share/shipfeeder');
+const staticDir = path.join(__dirname, "../rootfs/usr/share/shipfeeder");
 
 function runBrowser(setup, checks) {
-  const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8')
-    .replace('<link rel="stylesheet" href="style.css">', '<style>' + fs.readFileSync(path.join(staticDir, 'style.css'), 'utf8').replace(/^@import.*\n/, '') + '</style>')
-    .replace('<script src="app.js" defer></script>', '')
-    .replace('</body>', '<pre id="test-results">PENDING</pre><script>' + setup + '</script><script>' +
-      fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8') + '</script><script>' + checks + '</script></body>');
-  const result = spawnSync(process.env.CHROMIUM_PATH || 'chromium', [
-    '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-    '--window-size=375,640',
-    '--virtual-time-budget=3000', '--dump-dom', 'data:text/html;base64,' + Buffer.from(html).toString('base64'),
-  ], {encoding: 'utf8', timeout: 20000, maxBuffer: 2 * 1024 * 1024});
+  const html = fs
+    .readFileSync(path.join(staticDir, "index.html"), "utf8")
+    .replace(
+      '<link rel="stylesheet" href="style.css">',
+      "<style>" +
+        fs
+          .readFileSync(path.join(staticDir, "style.css"), "utf8")
+          .replace(/^@import.*\n/, "") +
+        "</style>",
+    )
+    .replace('<script src="app.js" defer></script>', "")
+    .replace(
+      "</body>",
+      '<pre id="test-results">PENDING</pre><script>' +
+        setup +
+        "</script><script>" +
+        fs.readFileSync(path.join(staticDir, "app.js"), "utf8") +
+        "</script><script>" +
+        checks +
+        "</script></body>",
+    );
+  const result = spawnSync(
+    process.env.CHROMIUM_PATH || "chromium",
+    [
+      "--headless",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      "--window-size=375,640",
+      "--virtual-time-budget=3000",
+      "--dump-dom",
+      "data:text/html;base64," + Buffer.from(html).toString("base64"),
+    ],
+    { encoding: "utf8", timeout: 20000, maxBuffer: 2 * 1024 * 1024 },
+  );
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const match = result.stdout.match(/<pre id="test-results">([^<]*)<\/pre>/);
-  assert.ok(match, 'browser produced test results');
-  assert.equal(match[1], 'PASS');
+  assert.ok(match, "browser produced test results");
+  assert.equal(match[1], "PASS");
 }
 
-test('disabled feeders require mandatory values before changing feeding state', () => {
+test("disabled feeders require mandatory values before changing feeding state", () => {
   const setup = `
     const feeder = (id, values, enabled = false, extra = {}) => ({id, name: id, enabled, values,
       fields: [{name: 'KEY', label: 'Key', required: true}], preset: false, ...extra});
@@ -123,7 +148,7 @@ test('disabled feeders require mandatory values before changing feeding state', 
   runBrowser(setup, checks);
 });
 
-test('unchanged snapshots require loaded feeders and survive a timed-out save', () => {
+test("unchanged snapshots require loaded feeders and survive a timed-out save", () => {
   const setup = `
     window.fixture = [
       {id: 'first', name: 'First', enabled: true, fields: [{name: 'KEY', label: 'Key'}], preset: false, values: {KEY: 'saved'}},
@@ -174,7 +199,7 @@ test('unchanged snapshots require loaded feeders and survive a timed-out save', 
   runBrowser(setup, checks);
 });
 
-test('environment presets show preferred fields and additional aliases without changing saved controls', () => {
+test("environment presets show preferred fields and additional aliases without changing saved controls", () => {
   const setup = `
     window.fixture = [{
       id: 'pelyr', name: 'Pelyr', url: '', instructions: '', alternatives: '', enabled: true,
@@ -238,7 +263,7 @@ test('environment presets show preferred fields and additional aliases without c
   runBrowser(setup, checks);
 });
 
-test('migrated environment alternatives remain editable after environment removal', () => {
+test("migrated environment alternatives remain editable after environment removal", () => {
   const setup = `
     window.environment = true;
     window.saved = {};
@@ -304,7 +329,7 @@ test('migrated environment alternatives remain editable after environment remova
   runBrowser(setup, checks);
 });
 
-test('partial saves retain rejected fields and enabled drafts until discard', () => {
+test("partial saves retain rejected fields and enabled drafts until discard", () => {
   const setup = `
     const makeFeeder = (id, name, enabled) => ({id, name, enabled, url: '', instructions: '', alternatives: '',
       fields: [{name: 'KEY', label: 'Key', required: true}, {name: 'TOKEN', label: 'Token', required: true}],
@@ -373,7 +398,7 @@ test('partial saves retain rejected fields and enabled drafts until discard', ()
   runBrowser(setup, checks);
 });
 
-test('notices handle save and reload errors, dismissal, and timer resets', () => {
+test("notices handle save and reload errors, dismissal, and timer resets", () => {
   const setup = `
     window.fixture = [{id: 'first', name: 'First', enabled: false, url: '', instructions: '', alternatives: '',
       fields: [{name: 'KEY', label: 'Key', required: true}], preset: false, preset_vars: [], values: {KEY: 'old'}}];
@@ -436,7 +461,7 @@ test('notices handle save and reload errors, dismissal, and timer resets', () =>
   runBrowser(setup, checks);
 });
 
-test('older loads cannot overwrite newer configuration or notices', () => {
+test("older loads cannot overwrite newer configuration or notices", () => {
   const setup = `
     window.pending = [];
     window.fetch = () => new Promise((resolve, reject) => window.pending.push({resolve, reject}));
@@ -464,7 +489,7 @@ test('older loads cannot overwrite newer configuration or notices', () => {
   runBrowser(setup, checks);
 });
 
-test('select fields track user choices through saves, rejection, discard, and presets', async () => {
+test("select fields track user choices through saves, rejection, discard, and presets", async () => {
   const setup = `
     const format = {name: 'FORMAT', label: 'Format', required: true, type: 'select',
       options: [{value: 'beast', label: 'Beast'}, {value: 'raw1090', label: 'Raw 1090'}]};
@@ -491,53 +516,98 @@ test('select fields track user choices through saves, rejection, discard, and pr
       return {ok: true, json: async () => ({feeders: structuredClone(window.fixture)})};
     };
   `;
-  const html = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8')
-    .replace('<script src="app.js" defer></script>', '')
-    .replace('</body>', '<script>' + setup + '</script><script>' +
-      fs.readFileSync(path.join(staticDir, 'app.js'), 'utf8') + '</script></body>');
-  const browser = spawn(process.env.CHROMIUM_PATH || 'chromium', [
-    '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-    '--remote-debugging-pipe', 'about:blank',
-  ], {stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe']});
+  const html = fs
+    .readFileSync(path.join(staticDir, "index.html"), "utf8")
+    .replace('<script src="app.js" defer></script>', "")
+    .replace(
+      "</body>",
+      "<script>" +
+        setup +
+        "</script><script>" +
+        fs.readFileSync(path.join(staticDir, "app.js"), "utf8") +
+        "</script></body>",
+    );
+  const browser = spawn(
+    process.env.CHROMIUM_PATH || "chromium",
+    [
+      "--headless",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-pipe",
+      "about:blank",
+    ],
+    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+  );
   let sequence = 0;
-  let buffer = '';
+  let buffer = "";
   const pending = new Map();
-  browser.stdio[4].on('data', chunk => {
+  browser.stdio[4].on("data", (chunk) => {
     buffer += chunk.toString();
     let end;
-    while ((end = buffer.indexOf('\0')) !== -1) {
+    while ((end = buffer.indexOf("\0")) !== -1) {
       const message = JSON.parse(buffer.slice(0, end));
       buffer = buffer.slice(end + 1);
       if (!message.id || !pending.has(message.id)) continue;
-      const {resolve, reject} = pending.get(message.id);
+      const { resolve, reject } = pending.get(message.id);
       pending.delete(message.id);
       if (message.error) reject(new Error(message.error.message));
       else resolve(message.result);
     }
   });
-  const failPending = error => {
-    for (const {reject} of pending.values()) reject(error);
+  const failPending = (error) => {
+    for (const { reject } of pending.values()) reject(error);
     pending.clear();
   };
-  browser.on('error', failPending);
-  browser.on('exit', () => failPending(new Error('Chromium exited unexpectedly')));
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-    const id = ++sequence;
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      reject(new Error('Chromium timed out waiting for ' + method));
-    }, 10000);
-    pending.set(id, {resolve: value => { clearTimeout(timer); resolve(value); },
-      reject: error => { clearTimeout(timer); reject(error); }});
-    browser.stdio[3].write(JSON.stringify({id, method, params, sessionId}) + '\0');
-  });
+  browser.on("error", failPending);
+  browser.on("exit", () =>
+    failPending(new Error("Chromium exited unexpectedly")),
+  );
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++sequence;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error("Chromium timed out waiting for " + method));
+      }, 10000);
+      pending.set(id, {
+        resolve: (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
+      browser.stdio[3].write(
+        JSON.stringify({ id, method, params, sessionId }) + "\0",
+      );
+    });
   try {
-    const {targetId} = await send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await send('Target.attachToTarget', {targetId, flatten: true});
-    await send('Page.navigate', {url: 'data:text/html;base64,' + Buffer.from(html).toString('base64')}, sessionId);
-    const evaluate = async expression => {
-      const result = await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true}, sessionId);
-      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+    const { targetId } = await send("Target.createTarget", {
+      url: "about:blank",
+    });
+    const { sessionId } = await send("Target.attachToTarget", {
+      targetId,
+      flatten: true,
+    });
+    await send(
+      "Page.navigate",
+      { url: "data:text/html;base64," + Buffer.from(html).toString("base64") },
+      sessionId,
+    );
+    const evaluate = async (expression) => {
+      const result = await send(
+        "Runtime.evaluate",
+        { expression, awaitPromise: true, returnByValue: true },
+        sessionId,
+      );
+      if (result.exceptionDetails)
+        throw new Error(
+          result.exceptionDetails.exception?.description ||
+            result.exceptionDetails.text,
+        );
       return result.result.value;
     };
     await evaluate(`(async () => {
@@ -548,7 +618,8 @@ test('select fields track user choices through saves, rejection, discard, and pr
       }
       await load();
     })()`);
-    const state = id => evaluate(`(() => {
+    const state = (id) =>
+      evaluate(`(() => {
       const section = document.getElementById('feeder-${id}');
       const select = section.querySelector('select[data-variable="FORMAT"]');
       return {value: select.value, selectedIndex: select.selectedIndex, disabled: select.disabled,
@@ -559,87 +630,185 @@ test('select fields track user choices through saves, rejection, discard, and pr
     })()`);
     const choose = async (id, key) => {
       await evaluate(`document.querySelector('#feeder-${id} select').focus()`);
-      const keyCode = key === 'Home' ? 36 : 35;
-      await send('Input.dispatchKeyEvent', {type: 'keyDown', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
-      await send('Input.dispatchKeyEvent', {type: 'keyUp', key, code: key, windowsVirtualKeyCode: keyCode}, sessionId);
+      const keyCode = key === "Home" ? 36 : 35;
+      await send(
+        "Input.dispatchKeyEvent",
+        { type: "keyDown", key, code: key, windowsVirtualKeyCode: keyCode },
+        sessionId,
+      );
+      await send(
+        "Input.dispatchKeyEvent",
+        { type: "keyUp", key, code: key, windowsVirtualKeyCode: keyCode },
+        sessionId,
+      );
     };
-    const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const click = (selector) =>
+      evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
     const save = async () => {
-      await click('#save');
+      await click("#save");
       await evaluate(`new Promise(resolve => {
         const poll = () => document.getElementById('feeders').inert ? setTimeout(poll, 0) : resolve();
         poll();
       })`);
     };
-    const lastPost = () => evaluate('window.posts[window.posts.length - 1]');
+    const lastPost = () => evaluate("window.posts[window.posts.length - 1]");
     const assertPost = async (id, expected) => {
       const payload = await lastPost();
-      assert.deepEqual(Object.keys(payload.feeders), ['configured', 'blank', 'preset']);
+      assert.deepEqual(Object.keys(payload.feeders), [
+        "configured",
+        "blank",
+        "preset",
+      ]);
       assert.deepEqual(payload.feeders[id], expected);
-      assert.deepEqual(payload.feeders.preset.values, {}, 'preset values are never submitted');
+      assert.deepEqual(
+        payload.feeders.preset.values,
+        {},
+        "preset values are never submitted",
+      );
     };
 
-    assert.deepEqual(await state('configured'), {value: 'beast', selectedIndex: 0, disabled: false, enabled: 'false',
-      saveDisabled: false, discardDisabled: true, dirty: 'No unsaved changes'});
-    assert.equal((await state('blank')).selectedIndex, -1, 'unconfigured select starts without a choice');
-    assert.equal((await state('blank')).value, '', 'unconfigured select remains blank');
-    assert.equal((await state('preset')).value, 'raw1090');
-    assert.equal((await state('preset')).disabled, true, 'environment preset cannot be edited');
-    await evaluate('document.activeElement.blur()');
-    await choose('preset', 'Home');
-    assert.equal((await state('preset')).value, 'raw1090', 'keyboard input cannot change the preset');
-    assert.equal((await state('preset')).discardDisabled, true, 'preset interaction does not create a draft');
+    assert.deepEqual(await state("configured"), {
+      value: "beast",
+      selectedIndex: 0,
+      disabled: false,
+      enabled: "false",
+      saveDisabled: false,
+      discardDisabled: true,
+      dirty: "No unsaved changes",
+    });
+    assert.equal(
+      (await state("blank")).selectedIndex,
+      -1,
+      "unconfigured select starts without a choice",
+    );
+    assert.equal(
+      (await state("blank")).value,
+      "",
+      "unconfigured select remains blank",
+    );
+    assert.equal((await state("preset")).value, "raw1090");
+    assert.equal(
+      (await state("preset")).disabled,
+      true,
+      "environment preset cannot be edited",
+    );
+    await evaluate("document.activeElement.blur()");
+    await choose("preset", "Home");
+    assert.equal(
+      (await state("preset")).value,
+      "raw1090",
+      "keyboard input cannot change the preset",
+    );
+    assert.equal(
+      (await state("preset")).discardDisabled,
+      true,
+      "preset interaction does not create a draft",
+    );
 
-    await choose('configured', 'End');
-    assert.equal((await state('configured')).value, 'raw1090');
-    assert.equal((await state('configured')).saveDisabled, false, 'selection enables save');
-    assert.equal((await state('configured')).discardDisabled, false);
-    await choose('configured', 'Home');
-    assert.equal((await state('configured')).discardDisabled, true, 'returning to the baseline clears the change');
-    await choose('configured', 'End');
-    await click('#discard');
-    assert.equal((await state('configured')).value, 'beast', 'discard restores the original choice');
-    assert.equal((await state('configured')).discardDisabled, true);
+    await choose("configured", "End");
+    assert.equal((await state("configured")).value, "raw1090");
+    assert.equal(
+      (await state("configured")).saveDisabled,
+      false,
+      "selection enables save",
+    );
+    assert.equal((await state("configured")).discardDisabled, false);
+    await choose("configured", "Home");
+    assert.equal(
+      (await state("configured")).discardDisabled,
+      true,
+      "returning to the baseline clears the change",
+    );
+    await choose("configured", "End");
+    await click("#discard");
+    assert.equal(
+      (await state("configured")).value,
+      "beast",
+      "discard restores the original choice",
+    );
+    assert.equal((await state("configured")).discardDisabled, true);
 
-    await choose('configured', 'End');
+    await choose("configured", "End");
     await save();
-    await assertPost('configured', {enabled: false, values: {FORMAT: 'raw1090'}});
-    assert.equal((await state('configured')).value, 'raw1090', 'saved choice survives reload');
-    assert.equal((await state('configured')).discardDisabled, true);
+    await assertPost("configured", {
+      enabled: false,
+      values: { FORMAT: "raw1090" },
+    });
+    assert.equal(
+      (await state("configured")).value,
+      "raw1090",
+      "saved choice survives reload",
+    );
+    assert.equal((await state("configured")).discardDisabled, true);
 
-    await choose('configured', 'Home');
+    await choose("configured", "Home");
     await click('#feeder-configured input[type="radio"][value="true"]');
-    await evaluate('window.rejectNext = true');
+    await evaluate("window.rejectNext = true");
     await save();
-    await assertPost('configured', {enabled: true, values: {FORMAT: 'beast'}});
-    assert.equal((await state('configured')).value, 'beast', 'rejected select draft is restored after reload');
-    assert.equal((await state('configured')).enabled, 'true', 'rejected enabled draft is retained');
-    assert.equal((await state('configured')).saveDisabled, false, 'rejected choice remains dirty');
-    await click('#discard');
-    assert.equal((await state('configured')).value, 'raw1090', 'discard restores the server choice after rejection');
-    assert.equal((await state('configured')).discardDisabled, true);
+    await assertPost("configured", {
+      enabled: true,
+      values: { FORMAT: "beast" },
+    });
+    assert.equal(
+      (await state("configured")).value,
+      "beast",
+      "rejected select draft is restored after reload",
+    );
+    assert.equal(
+      (await state("configured")).enabled,
+      "true",
+      "rejected enabled draft is retained",
+    );
+    assert.equal(
+      (await state("configured")).saveDisabled,
+      false,
+      "rejected choice remains dirty",
+    );
+    await click("#discard");
+    assert.equal(
+      (await state("configured")).value,
+      "raw1090",
+      "discard restores the server choice after rejection",
+    );
+    assert.equal((await state("configured")).discardDisabled, true);
 
     await click('#feeder-preset input[type="radio"][value="true"]');
     await save();
-    await assertPost('preset', {enabled: true, values: {}});
-    assert.equal((await state('preset')).value, 'raw1090');
-    assert.equal((await state('preset')).disabled, true);
+    await assertPost("preset", { enabled: true, values: {} });
+    assert.equal((await state("preset")).value, "raw1090");
+    assert.equal((await state("preset")).disabled, true);
 
     await click('#feeder-blank input[type="radio"][value="true"]');
     await save();
-    await assertPost('blank', {enabled: false, values: {FORMAT: ''}});
-    assert.equal((await state('blank')).selectedIndex, -1, 'saving another setting keeps the select unconfigured');
-    await choose('blank', 'End');
-    assert.equal((await state('blank')).value, 'raw1090', 'user can select an initially blank field');
-    assert.equal((await state('blank')).saveDisabled, false);
-    await click('#discard');
-    assert.equal((await state('blank')).selectedIndex, -1, 'discard returns to the unconfigured state');
-    await choose('blank', 'End');
+    await assertPost("blank", { enabled: false, values: { FORMAT: "" } });
+    assert.equal(
+      (await state("blank")).selectedIndex,
+      -1,
+      "saving another setting keeps the select unconfigured",
+    );
+    await choose("blank", "End");
+    assert.equal(
+      (await state("blank")).value,
+      "raw1090",
+      "user can select an initially blank field",
+    );
+    assert.equal((await state("blank")).saveDisabled, false);
+    await click("#discard");
+    assert.equal(
+      (await state("blank")).selectedIndex,
+      -1,
+      "discard returns to the unconfigured state",
+    );
+    await choose("blank", "End");
     await click('#feeder-blank input[type="radio"][value="true"]');
     await save();
-    await assertPost('blank', {enabled: true, values: {FORMAT: 'raw1090'}});
-    assert.equal((await state('blank')).value, 'raw1090', 'new choice survives reload');
-    assert.equal((await state('blank')).discardDisabled, true);
+    await assertPost("blank", { enabled: true, values: { FORMAT: "raw1090" } });
+    assert.equal(
+      (await state("blank")).value,
+      "raw1090",
+      "new choice survives reload",
+    );
+    assert.equal((await state("blank")).discardDisabled, true);
   } finally {
     browser.kill();
   }
