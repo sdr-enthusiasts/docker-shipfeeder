@@ -5,3 +5,19 @@ README.md
 source-stubs
 .pre-commit-config.yaml
 .envrc
+
+# Version control and forge metadata. sdre.yml checks out with
+# fetch-depth: 0, so .git is a full-history clone and is normally the bulk
+# of the build context. No Dockerfile in this repository reads it.
+.github
+
+# Nix dev shell, direnv and local tooling
+flake.nix
+flake.lock
+.dictionary.txt
+renovate.json
+
+# Documentation and licensing
+*.md
+*.MD
+LICENSE
